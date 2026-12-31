@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TCIOE Portal - unofficial student app for Thapathali Campus</title>
-<meta name="description" content="Thapathali Campus student portal on your phone: routine, class reminders, notices and a to-do list. Unofficial, free and open source.">
+<meta name="description" content="An unofficial Android app for the Thapathali Campus student portal. Free and open source.">
 <meta property="og:title" content="TCIOE Portal">
-<meta property="og:description" content="Your routine, reminders and notices. Unofficial student app for Android.">
+<meta property="og:description" content="An unofficial Android app for the student portal.">
 <meta property="og:image" content="https://anonyks.github.io/tcioe_portal_app/img/banner.png">
 <meta property="og:url" content="https://anonyks.github.io/tcioe_portal_app/">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="img/logo.png">
 <style>
-  :root { --bg:#fff; --ink:#14161a; --dim:#5b6270; --line:#e5e7eb; --btn:#14161a; --btn-ink:#fff; --live:#15803d }
-  @media (prefers-color-scheme: dark) { :root { --bg:#0e1013; --ink:#f3f4f6; --dim:#9ca3af; --line:#262a31; --btn:#f3f4f6; --btn-ink:#111; --live:#4ade80 } }
+  :root { --bg:#fff; --ink:#14161a; --dim:#5b6270; --line:#e5e7eb; --btn:#14161a; --btn-ink:#fff }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0e1013; --ink:#f3f4f6; --dim:#9ca3af; --line:#262a31; --btn:#f3f4f6; --btn-ink:#111 } }
   * { box-sizing:border-box }
   html { scroll-behavior:smooth }
   body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-variant-numeric:tabular-nums }
@@ -40,9 +40,7 @@
   section { padding:64px 0; border-top:1px solid var(--line) }
   section > .wrap > p { margin:0 0 32px; color:var(--dim) }
   .day { margin:0; padding:0; list-style:none; border-top:1px solid var(--line) }
-  .day li { display:grid; grid-template-columns:128px 200px 1fr; gap:24px; padding:20px 0; border-bottom:1px solid var(--line); align-items:baseline }
-  .day time, .day .when { font-size:14px; color:var(--dim) }
-  .day .next .when { color:var(--live) }
+  .day li { display:grid; grid-template-columns:200px 1fr; gap:24px; padding:20px 0; border-bottom:1px solid var(--line); align-items:baseline }
   .day p { margin:0; color:var(--dim) }
   svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round }
   .shots { display:grid; grid-template-columns:repeat(4, minmax(0, 200px)); justify-content:center; gap:24px }
@@ -56,7 +54,7 @@
   details p { margin:8px 0 0; color:var(--dim) }
   code { display:block; overflow-wrap:anywhere; padding:12px 16px; border-radius:8px; border:1px solid var(--line); font-size:12px }
   footer { padding:32px 0 56px; border-top:1px solid var(--line); font-size:13px; color:var(--dim) }
-  @media (max-width:760px) { .shots { grid-template-columns:repeat(2, minmax(0, 200px)) } .hero { grid-template-columns:1fr; padding-top:24px } nav a.hide { display:none } .day li { grid-template-columns:104px 1fr; gap:4px 16px } .day p { grid-column:2 } }
+  @media (max-width:760px) { .shots { grid-template-columns:repeat(2, minmax(0, 200px)) } .hero { grid-template-columns:1fr; padding-top:24px } nav a.hide { display:none } .day li { grid-template-columns:1fr; gap:4px } }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior:auto } .btn { transition:none } }
 </style>
 </head>
@@ -71,13 +69,13 @@
   </nav>
   <header class="hero">
     <div>
-      <h1>Your TCIOE routine, reminders and notices on your phone</h1>
-      <p class="lead">Thapathali Campus student portal as a phone app, with a reminder before each class and your last pages ready while the portal loads</p>
+      <h1>Your student portal, made for your phone</h1>
+      <p class="lead">An Android app for the Thapathali Campus student portal, with class reminders, a to-do list and campus notices.</p>
       <div class="actions">
         <a class="btn main" href="https://github.com/anonyks/tcioe_portal_app/releases/latest/download/tcioe-portal.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 11l5 5 5-5M5 21h14"/></svg>Download for Android</a>
         <a class="btn" href="https://github.com/anonyks/tcioe_portal_app/releases">All releases</a>
       </div>
-      <p class="small">Android 8 or newer, about 300 KB. Free, open source and unofficial</p>
+      <p class="small">For Android 8 or newer, about 300 KB. Free and open source. A student project, not run by the campus.</p>
     </div>
     <img class="phone" src="img/home-dark.jpg" alt="The app's Home screen showing the next class and a to-do list">
   </header>
@@ -85,15 +83,15 @@
 
 <section id="features">
   <div class="wrap">
-    <h2>What it adds</h2>
-    <p>The portal stays the source of everything. The app makes it quicker to use on a phone.</p>
+    <h2>What the app does</h2>
+    <p>Your records still come from the portal. These are the things added on top.</p>
     <ul class="day">
-      <li class="next"><span class="when">10 min before</span><h3>Class reminders</h3><p>A notification for each class, read from your own routine</p></li>
-      <li><span class="when">While loading</span><h3>Saved pages</h3><p>Home, Routine, Results and Marks show their last copy until the portal answers</p></li>
-      <li><span class="when">Offline</span><h3>Campus notices</h3><p>Search and filter public notices, and read them without a connection</p></li>
-      <li><span class="when">Any time</span><h3>To-do list</h3><p>Due dates, reminders, repeats, priorities and steps, kept on your phone</p></li>
-      <li><span class="when">Your way</span><h3>Home screen</h3><p>Choose what it shows and switch between light and dark</p></li>
-      <li><span class="when">Private</span><h3>No server</h3><p>No ads or analytics, an optional app lock, and sign-in stays with the college</p></li>
+      <li><h3>Class reminders</h3><p>A notification 10 minutes before each class, based on your own routine.</p></li>
+      <li><h3>Saved pages</h3><p>Home, Routine, Results and Marks show the last saved copy while the portal loads.</p></li>
+      <li><h3>Notices</h3><p>Search public notices, filter them by department or type, and read them offline.</p></li>
+      <li><h3>To-do list</h3><p>Due dates, reminders, repeats, priorities and steps. It stays on your phone.</p></li>
+      <li><h3>Home screen</h3><p>Choose what appears on it, and use light or dark mode.</p></li>
+      <li><h3>Privacy</h3><p>No server, ads or analytics of its own. You can lock the app with your fingerprint.</p></li>
     </ul>
   </div>
 </section>
@@ -101,7 +99,7 @@
 <section id="screens">
   <div class="wrap">
     <h2>Screens</h2>
-    <p>Names and figures shown are placeholders.</p>
+    <p>The names and figures in these pictures are made up.</p>
     <div class="shots">
       <figure><img class="phone" loading="lazy" src="img/home-dark.jpg" alt="Home screen"><figcaption><b>Home</b><br>Next class, to-do list and the figures you choose</figcaption></figure>
       <figure><img class="phone" loading="lazy" src="img/routine.jpg" alt="Weekly routine"><figcaption><b>Routine</b><br>The week as a list, with today highlighted</figcaption></figure>
@@ -114,11 +112,11 @@
 <section id="install">
   <div class="wrap">
     <h2>Install</h2>
-    <p>The app is not on the Play Store. It installs from the file below.</p>
+    <p>The app is not on the Play Store, so you install it from the APK file.</p>
     <ol>
       <li><a href="https://github.com/anonyks/tcioe_portal_app/releases/latest/download/tcioe-portal.apk">Download the APK</a> on your phone.</li>
-      <li>Open it and allow installs from your browser when Android asks.</li>
-      <li>Sign in on the college's own page. Later versions are offered inside the app.</li>
+      <li>Open the file. If Android asks, allow your browser to install apps.</li>
+      <li>Sign in on the portal's page. The app will tell you when a new version is out.</li>
     </ol>
     <p>Releases are signed with this SHA-256 certificate fingerprint:</p>
     <code>C0:FD:91:F3:61:63:4D:EE:91:AF:8A:DE:8B:BE:10:C8:CC:34:01:48:2F:1E:0F:91:F1:C5:3A:FB:75:9F:2B:51</code>
@@ -129,10 +127,10 @@
   <div class="wrap">
     <h2>Questions</h2>
     <details><summary>Is this the official college app?</summary><p>No. It is a student project and is not made or run by Thapathali Campus.</p></details>
-    <details><summary>Who sees my password?</summary><p>You type it into the college portal's own page. The app has no server, so nothing is sent to its author. The code is open for anyone to check.</p></details>
-    <details><summary>Why does passkey sign-in not work?</summary><p>Android needs the college website to list the app first. Use your password and code until then.</p></details>
-    <details><summary>Is there an iPhone version?</summary><p>Not yet. The repository holds an early wrapper that has not been tested.</p></details>
-    <details><summary>Something looks broken</summary><p>The portal may have changed. <a href="https://github.com/anonyks/tcioe_portal_app/issues">Open an issue</a> and leave out personal details.</p></details>
+    <details><summary>Who sees my password?</summary><p>You type it on the college portal's own page. The app has no server and sends nothing to its author, and you can read the code to check.</p></details>
+    <details><summary>Why does passkey sign-in not work?</summary><p>Android only allows it once the college lists the app on its website. Use your password and code for now.</p></details>
+    <details><summary>Is there an iPhone version?</summary><p>No. There is some early iPhone code in the repository, but it has not been tested or released.</p></details>
+    <details><summary>Something looks broken</summary><p>The portal may have changed. Please <a href="https://github.com/anonyks/tcioe_portal_app/issues">open an issue</a>, and do not include personal details.</p></details>
   </div>
 </section>
 

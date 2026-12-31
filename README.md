@@ -9,9 +9,9 @@
 
 </div>
 
-Your [Thapathali Campus student portal](https://portal.tcioe.edu.np) routine, reminders and notices, in an Android app of about 300 KB.
+TCIOE Portal is an Android app for the [Thapathali Campus student portal](https://portal.tcioe.edu.np). It opens the portal in a layout made for phones and adds class reminders, a to-do list and campus notices.
 
-> **Unofficial.** A student project, not made or run by the campus. Sign-in and all student data stay with the college portal; the app changes how it looks and adds tools that live on your phone.
+This is a student project. The campus does not make or run it. You sign in on the portal's own page, and your student records stay with the portal.
 
 ## Screenshots
 
@@ -32,16 +32,15 @@ Your [Thapathali Campus student portal](https://portal.tcioe.edu.np) routine, re
 
 <sub>Names and figures shown are placeholders.</sub>
 
-## Features
+## What the app does
 
-| When | What | |
-| --- | --- | --- |
-| 10 min before | **Class reminders** | A notification for each class, read from your own routine |
-| While loading | **Saved pages** | Home, Routine, Results, Marks and alerts show their last copy until the portal answers |
-| Offline | **Campus notices** | Search and filter by department and type |
-| Any time | **To-do list** | Due dates, reminders, repeats, priorities and steps, kept on your phone |
-| Your way | **Home screen** | Choose what it shows, the name it greets you by, and light or dark |
-| Private | **No server** | No ads or analytics, an optional app lock, and sign-in stays with the college |
+The portal gets a bottom bar for Home, Routine, Classroom and Notices, with alerts and bug reports at the top. You can switch between light and dark mode, pull down to refresh, and choose what Home shows, including the name it greets you by.
+
+The portal can be slow, so the app keeps a copy of Home, Routine, Results, Marks and your alerts, and shows it while the live page loads. Public notices can be searched, filtered by department and type, and read without a connection.
+
+It can remind you 10 minutes before each class, using your own routine. The to-do list has due dates, reminders, repeats, priorities and steps, and stays on your phone. You can also lock the app with your fingerprint or screen lock. Links to Mail, Drive and Calendar open in those apps.
+
+The app has no server, ads or analytics of its own.
 
 ## Install
 
@@ -57,10 +56,10 @@ C0:FD:91:F3:61:63:4D:EE:91:AF:8A:DE:8B:BE:10:C8:CC:34:01:48:2F:1E:0F:91:F1:C5:3A
 
 ## Known limits
 
-- Passkey sign-in waits on the college adding the app to its site ([what is needed](docs/passkey-request.md)). Use the password and code for now.
-- The portal's Campus Single Sign-On does not work at present, and is marked so in the app.
-- The app changes the portal's pages on your phone, so a portal redesign can break parts of the layout. [Report it](https://github.com/anonyks/tcioe_portal_app/issues).
-- Some phones stop reminders when they force close apps. Opening the app sets them again.
+- Passkey sign-in will not work until the college lists this app on its website ([details](docs/passkey-request.md)). Use your password and code.
+- Campus Single Sign-On is not working on the portal at present, and the app says so.
+- The app restyles the portal's pages, so a change to the portal can break parts of the layout. Please [report it](https://github.com/anonyks/tcioe_portal_app/issues) if you see one.
+- Some phones cancel reminders when they force close an app. Opening the app sets them again.
 
 ## Build it yourself
 

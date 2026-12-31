@@ -32,11 +32,11 @@
     '@media (scripting: none){.tcioe-bar,.tcioe-bell,.tcioe-edit,.tcioe-sheet,.bug-fab{display:none!important}}',
     // Tighter spacing on a phone, so a screen holds more. Sizes are in rem, so this scales them.
     'html.tcioe-phone{font-size:14px}',
-    // The fingerprint lock's switch: grey when off, green when on.
-    '.tcioe-toggle{flex:none;margin-left:auto;width:38px;height:22px;border-radius:11px;background:#9ca3af;position:relative;transition:background .2s}',
-    '.tcioe-toggle::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:9px;background:#fff;transition:left .2s}',
+    // The app lock's switch: grey when off, green when on.
+    '.tcioe-toggle{flex:none;margin-left:auto;width:30px;height:17px;border-radius:9px;background:rgba(128,128,128,.4);position:relative;transition:background .2s}',
+    '.tcioe-toggle::after{content:"";position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:7px;background:#fff;transition:left .2s}',
     '[aria-checked="true"]>.tcioe-toggle{background:#16a34a}',
-    '[aria-checked="true"]>.tcioe-toggle::after{left:18px}',
+    '[aria-checked="true"]>.tcioe-toggle::after{left:15px}',
     'html.tcioe-phone main>.flex-1{padding:14px 14px 20px!important}',
     'html.tcioe-phone main h1{font-size:22px!important;line-height:1.2}',
     'html.tcioe-phone main .mb-8{margin-bottom:14px}',
@@ -226,7 +226,7 @@
 
   window.tcioeRecolor = readColor;
 
-  // A switch for the app's fingerprint lock, in the side menu above "Log out".
+  // A switch for the app lock, in the side menu above "Log out".
   var lockSwitch = document.createElement('button');
   lockSwitch.type = 'button';
   lockSwitch.onclick = function () { PortalApp.toggleLock(); };
@@ -252,7 +252,7 @@
     if (lockSwitch.getAttribute('aria-checked') !== state) {
       lockSwitch.setAttribute('role', 'switch');
       lockSwitch.setAttribute('aria-checked', state);
-      lockSwitch.innerHTML = icon('<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>') + '<span>Fingerprint lock</span><i class="tcioe-toggle"></i>';
+      lockSwitch.innerHTML = icon('<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>') + '<span>App lock</span><i class="tcioe-toggle"></i>';
     }
   }
 

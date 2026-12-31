@@ -1,6 +1,10 @@
 package com.anonyks.tcioeportal
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
 import android.app.Dialog
 import android.content.Context
 import android.util.Log
@@ -74,6 +78,16 @@ class NoticeBoard(
         @JavascriptInterface
         fun page(url: String) = activity.runOnUiThread {
             if (safe(url)) showReader(activity, dark, "Notice", url, openFile)
+        }
+
+        @JavascriptInterface
+        fun browser(url: String) = activity.runOnUiThread {
+            if (!safe(url)) return@runOnUiThread
+            try {
+                activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+            } catch (e: ActivityNotFoundException) {
+                Toast.makeText(activity, "No app can open this link", Toast.LENGTH_SHORT).show()
+            }
         }
 
         @JavascriptInterface

@@ -90,7 +90,7 @@
     'html.tcioe-dark main tr[data-tcioe-today]>td:first-child{background:#fff!important;color:#111!important}',
     // Dark mode is white and grey only. Red and green stay where they mean failed or passed.
     'html.tcioe-dark[data-theme="dark"],html.tcioe-dark [data-theme="dark"],html.tcioe-dark [data-theme="dark"] .viz{--accent:#f3f4f6!important;--accent-hover:#fff!important;--accent-ink:#f3f4f6!important;--accent-soft:#9ca3af!important;--accent-wash:rgba(255,255,255,.08)!important;--accent-ring:rgba(255,255,255,.18)!important;--info:#d1d5db!important;--info-wash:rgba(255,255,255,.08)!important;--chip-blue:rgba(255,255,255,.08)!important;--chip-amber:rgba(255,255,255,.08)!important;--chip-mint:rgba(255,255,255,.08)!important;--chip-lilac:rgba(255,255,255,.08)!important;--chip-rose:rgba(255,255,255,.08)!important;--series-1:#e5e7eb!important;--series-2:#9ca3af!important;--series-3:#6b7280!important}',
-    'html.tcioe-dark .bg-accent,html.tcioe-dark .bg-accent *{color:#111!important}',
+    'html.tcioe-dark .bg-accent,html.tcioe-dark .bg-accent *,html.tcioe-dark .btn-primary,html.tcioe-dark .btn-primary *{color:#111!important}',
     'html.tcioe-dark .chip{filter:grayscale(1) brightness(1.25)}',
     'html.tcioe-dark aside .text-danger{color:#e5e7eb!important}',
     // Smoothness: no live blur behind the header, and wide tables scroll on their own layer.
@@ -471,11 +471,22 @@
 
   // Some alerts link to a /notices page the portal does not have; show the app's notices.
   document.addEventListener('click', function (event) {
-    if (!event.target.closest('a[href="/notices"]')) return;
+    if (!event.target.closest('a[href="/notices"],a[href="https://tcioe.edu.np/notices"]')) return;
     event.preventDefault();
     event.stopPropagation();
     closeNotes();
     PortalApp.openNotices();
+  }, true);
+
+  // The portal's service tiles open a new window. Its own pages are better in place, with the
+  // bottom bar and theme; Google sign-in and other sites still get their own window.
+  document.addEventListener('click', function (event) {
+    var link = event.target.closest('a[target="_blank"]');
+    var href = link && link.getAttribute('href');
+    if (!href || href.charAt(0) !== '/' || href.indexOf('/google-sso') === 0 || !window.next || !window.next.router) return;
+    event.preventDefault();
+    event.stopPropagation();
+    window.next.router.push(href);
   }, true);
 
   // Controls added inside the portal's own layout wait until the portal has finished starting.

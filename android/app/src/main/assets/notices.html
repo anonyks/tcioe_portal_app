@@ -53,7 +53,10 @@ function draw() {
       var label = item.files.length > 1 ? 'Attachment ' + (index + 1) : 'Attachment';
       actions.appendChild(button(label, function () { Board.file(file.url); }));
     });
-    if (item.url) actions.appendChild(button('Read online', function () { Board.page(item.url); }));
+    if (item.url) {
+      actions.appendChild(button('Read online', function () { Board.page(item.url); }));
+      actions.appendChild(button('Open in browser', function () { Board.browser(item.url); }));
+    }
     card.appendChild(actions);
     list.appendChild(card);
   });

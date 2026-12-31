@@ -6,6 +6,8 @@ import android.app.DownloadManager
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.Outline
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Build
@@ -16,8 +18,10 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
 import android.view.Window
 import android.view.WindowInsets
+import android.view.WindowInsetsController
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.URLUtil
@@ -37,7 +41,7 @@ import android.widget.Toast
 import android.window.OnBackInvokedDispatcher
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 
-private const val HOME = "https://portal.tcioe.edu.np"
+private const val HOME = "https://portal.tcioe.edu.np/dashboard"
 private const val PICK_FILE = 1
 
 private const val SPLASH_MS = 2000L
@@ -48,12 +52,14 @@ private fun isBlocked(host: String?) =
     host != null && BLOCKED.any { host == it || host.endsWith(".$it") }
 
 /** The portal signs in through id.tcioe.edu.np, so every college address has to stay in the app. */
-private fun isCollegeHost(host: String?) =
+internal fun isCollegeHost(host: String?) =
     host != null && (host == "tcioe.edu.np" || host.endsWith(".tcioe.edu.np"))
 
 /** One screen: the portal in a web view. Cookies are kept on disk, so sign-in survives restarts. */
 class MainActivity : Activity() {
     private lateinit var web: WebView
+    private lateinit var root: FrameLayout
+    private var darkPage = false
 
     private val pageScript by lazy { assets.open("portal.js").bufferedReader().use { it.readText() } }
 
@@ -88,7 +94,7 @@ class MainActivity : Activity() {
         spinner = ProgressBar(this)
         spinner.indeterminateTintList = ColorStateList.valueOf(getColor(R.color.brand))
 
-        val root = FrameLayout(this)
+        root = FrameLayout(this)
         root.addView(refresh)
         root.addView(errorView)
         root.addView(spinner, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
@@ -140,6 +146,12 @@ class MainActivity : Activity() {
             isClickable = true
             val logo = ImageView(this@MainActivity)
             logo.setImageResource(R.drawable.logo)
+            logo.clipToOutline = true
+            logo.outlineProvider = object : ViewOutlineProvider() {
+                override fun getOutline(view: View, outline: Outline) {
+                    outline.setOval(0, 0, view.width, view.height)
+                }
+            }
             addView(logo, FrameLayout.LayoutParams(size, size, Gravity.CENTER))
         }
         root.addView(splash)
@@ -173,6 +185,31 @@ class MainActivity : Activity() {
         message.sendToTarget()
     }
 
+    private fun showNotices() {
+        NoticeBoard(
+            this,
+            darkPage,
+            openPage = { url ->
+                errorView.visibility = View.GONE
+                web.loadUrl(url)
+            },
+            openFile = { url -> download(url, web.settings.userAgentString, null, null) },
+        ).show()
+    }
+
+    /** Matches the status and navigation bars to the portal's own light or dark page. */
+    private fun paintSystemBars(color: Int) {
+        darkPage = Color.luminance(color) < 0.4f
+        root.setBackgroundColor(color)
+        window.statusBarColor = color
+        window.navigationBarColor = color
+        if (Build.VERSION.SDK_INT >= 30) {
+            val light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
+                WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+            window.insetsController?.setSystemBarsAppearance(if (darkPage) 0 else light, light)
+        }
+    }
+
     private fun back() {
         // Back closes the notification panel first.
         web.evaluateJavascript("!!(window.tcioeCloseNotes && window.tcioeCloseNotes())") { closed ->
@@ -192,6 +229,12 @@ class MainActivity : Activity() {
         fun touched(atTop: Boolean) {
             pageAtTop = atTop
         }
+
+        @JavascriptInterface
+        fun openNotices() = runOnUiThread { showNotices() }
+
+        @JavascriptInterface
+        fun colors(red: Int, green: Int, blue: Int) = runOnUiThread { paintSystemBars(Color.rgb(red, green, blue)) }
     }
 
     private val client = object : WebViewClient() {
@@ -305,6 +348,10 @@ class MainActivity : Activity() {
             setPadding(48, 48, 48, 48)
             addView(message)
             addView(retry, LinearLayout.LayoutParams(-2, -2))
+            val notices = Button(this@MainActivity)
+            notices.text = "Saved notices"
+            notices.setOnClickListener { showNotices() }
+            addView(notices, LinearLayout.LayoutParams(-2, -2))
             visibility = View.GONE
         }
     }

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#f4f5f7; --card:#fff; --ink:#191c22; --soft:#6b7280; --line:#e5e7eb; --brand:#2e3a80 }
+  .dark { --bg:#0f1115; --card:#191c22; --ink:#f3f4f6; --soft:#9ca3af; --line:#2a2e37; --brand:#8f9cf0 }
+  * { box-sizing:border-box; margin:0 }
+  body { background:var(--bg); color:var(--ink); font:15px/1.45 sans-serif }
+  header { position:sticky; top:0; display:flex; align-items:center; justify-content:space-between; padding:14px 16px; background:var(--bg); border-bottom:1px solid var(--line) }
+  h1 { font-size:18px }
+  button { font:600 14px sans-serif; color:var(--brand); background:none; border:1px solid var(--line); border-radius:18px; padding:8px 14px }
+  #state { padding:10px 16px 0; color:var(--soft); font-size:13px }
+  article { margin:10px 12px; padding:14px; background:var(--card); border:1px solid var(--line); border-radius:14px }
+  h2 { font-size:15px; font-weight:600 }
+  .meta { color:var(--soft); font-size:12px; margin-top:6px }
+  .actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px }
+</style>
+</head>
+<body>
+<header><h1>Notices</h1><button onclick="Board.close()">Close</button></header>
+<p id="state"></p>
+<main id="list"></main>
+<script>
+if (Board.dark()) document.documentElement.className = 'dark';
+var state = document.getElementById('state');
+
+function element(tag, text, className) {
+  var node = document.createElement(tag);
+  if (text) node.textContent = text;
+  if (className) node.className = className;
+  return node;
+}
+function button(label, action) {
+  var node = element('button', label);
+  node.onclick = action;
+  return node;
+}
+function draw() {
+  var list = document.getElementById('list');
+  var text = Board.saved();
+  if (!text) return false;
+  list.textContent = '';
+  JSON.parse(text).items.forEach(function (item) {
+    var card = element('article');
+    card.appendChild(element('h2', item.title));
+    var date = item.publishedAt ? new Date(item.publishedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+    card.appendChild(element('p', [date, item.section || item.category].filter(Boolean).join(' · '), 'meta'));
+    var actions = element('div', '', 'actions');
+    (item.files || []).forEach(function (file, index) {
+      var label = item.files.length > 1 ? 'Attachment ' + (index + 1) : 'Attachment';
+      actions.appendChild(button(label, function () { Board.file(file.url); }));
+    });
+    if (item.url) actions.appendChild(button('Read online', function () { Board.page(item.url); }));
+    card.appendChild(actions);
+    list.appendChild(card);
+  });
+  return true;
+}
+function refreshed(ok) {
+  draw();
+  state.textContent = ok ? '' : (Board.saved() ? 'Offline. Showing the last saved notices.' : "Couldn't load notices. Check your connection.");
+}
+state.textContent = draw() ? 'Checking for new notices…' : 'Loading…';
+Board.load();
+</script>
+</body>
+</html>

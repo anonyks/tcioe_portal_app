@@ -29,7 +29,7 @@
     'html.tcioe-phone .text-ink-faint,html.tcioe-phone .eyebrow{color:#5f6673!important}',
     'html.tcioe-dark .text-ink-faint,html.tcioe-dark .eyebrow{color:#a6adba!important}',
     // Saved copies of pages run no scripts, so the app's buttons would be dead there.
-    '@media (scripting: none){.tcioe-bar,.tcioe-bell,.tcioe-graphs,.bug-fab{display:none!important}}',
+    '@media (scripting: none){.tcioe-bar,.tcioe-bell,.tcioe-edit,.tcioe-sheet,.bug-fab{display:none!important}}',
     // Tighter spacing on a phone, so a screen holds more. Sizes are in rem, so this scales them.
     'html.tcioe-phone{font-size:14px}',
     'html.tcioe-phone main>.flex-1{padding:14px 14px 20px!important}',
@@ -55,10 +55,37 @@
     'html.tcioe-notes #portal-activity-rail{display:block!important;position:fixed!important;top:56px!important;right:10px!important;left:auto!important;bottom:auto!important;width:min(350px,calc(100vw - 20px))!important;height:66dvh!important;z-index:60;overflow:hidden!important;border:1px solid rgba(128,128,128,.3)!important;border-radius:18px;box-shadow:0 16px 48px rgba(0,0,0,.45)}',
     'html.tcioe-notes #portal-activity-rail>*{width:100%!important;max-width:100%!important;height:100%!important}',
     'html.tcioe-notes .bug-fab{display:none!important}',
-    // Graphs on Home can be switched off.
-    'html.tcioe-nographs section.viz{display:none!important}',
+    // Parts of Home switched off with the pencil.
+    '[data-tcioe-off]{display:none!important}',
+    '.tcioe-edit+.tcioe-bell{margin-left:-8px!important}',
+    '.tcioe-sheet{position:fixed;inset:0;z-index:70;display:none;flex-direction:column;justify-content:flex-end;background:rgba(0,0,0,.5);font:14px sans-serif}',
+    'html.tcioe-editing .tcioe-sheet{display:flex}',
+    'html.tcioe-editing .bug-fab{display:none!important}',
+    '.tcioe-sheet>div{max-height:82dvh;overflow:auto;background:#fff;color:#14161a;border-radius:22px 22px 0 0;padding:6px 18px 16px}',
+    'html.tcioe-dark .tcioe-sheet>div{background:#141518;color:#f3f4f6;border-top:1px solid rgba(255,255,255,.14)}',
+    '.tcioe-sheet header{display:flex;align-items:center;justify-content:space-between;height:52px;font-weight:700;font-size:17px}',
+    '.tcioe-sheet header button{width:36px;height:36px;border-radius:18px;border:1px solid rgba(128,128,128,.35);background:none;color:inherit;display:flex;align-items:center;justify-content:center;padding:0}',
+    '.tcioe-sheet h4{margin:10px 0 2px;font-size:11px;letter-spacing:.09em;text-transform:uppercase;opacity:.55}',
+    '.tcioe-sheet label{display:flex;align-items:center;justify-content:space-between;height:46px;border-bottom:1px solid rgba(128,128,128,.18)}',
+    '.tcioe-sheet input{appearance:none;width:42px;height:24px;border-radius:12px;background:rgba(128,128,128,.4);position:relative;margin:0;transition:background .18s}',
+    '.tcioe-sheet input::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:9px;background:#fff;transition:transform .18s}',
+    '.tcioe-sheet input:checked{background:#14161a}',
+    '.tcioe-sheet input:checked::after{transform:translateX(18px)}',
+    'html.tcioe-dark .tcioe-sheet input:checked{background:#f3f4f6}',
+    'html.tcioe-dark .tcioe-sheet input:checked::after{background:#141518}',
+    '@keyframes tcioe-rise{from{transform:translateY(30%);opacity:0}to{transform:none;opacity:1}}',
+    '@media (prefers-reduced-motion: no-preference){.tcioe-sheet>div{animation:tcioe-rise .24s cubic-bezier(.2,.8,.2,1)}}',
+    // Today in the routine: framed and labelled in the list, a marked row in the table.
+    'main section[data-tcioe-today]{border:2px solid #14161a!important;scroll-margin-top:70px}',
+    'html.tcioe-dark main section[data-tcioe-today]{border-color:#fff!important}',
+    'main section[data-tcioe-today] h2::after{content:"Today";margin-left:10px;padding:2px 9px;border-radius:9px;font-size:11px;font-weight:700;vertical-align:1px;background:#14161a;color:#fff}',
+    'html.tcioe-dark main section[data-tcioe-today] h2::after{background:#fff;color:#111}',
+    'main tr[data-tcioe-today]>td{background:rgba(20,22,26,.09)!important;border-top:2px solid #14161a!important;border-bottom:2px solid #14161a!important}',
+    'main tr[data-tcioe-today]>td:first-child{background:#14161a!important;color:#fff!important;font-weight:700}',
+    'html.tcioe-dark main tr[data-tcioe-today]>td{background:rgba(255,255,255,.11)!important;border-top-color:#fff!important;border-bottom-color:#fff!important}',
+    'html.tcioe-dark main tr[data-tcioe-today]>td:first-child{background:#fff!important;color:#111!important}',
     // Dark mode is white and grey only. Red and green stay where they mean failed or passed.
-    'html.tcioe-dark [data-theme="dark"],html[data-theme="dark"].tcioe-dark{--accent:#f3f4f6!important;--accent-hover:#fff!important;--accent-ink:#f3f4f6!important;--accent-soft:#9ca3af!important;--accent-wash:rgba(255,255,255,.08)!important;--accent-ring:rgba(255,255,255,.18)!important;--info:#d1d5db!important;--info-wash:rgba(255,255,255,.08)!important;--chip-blue:rgba(255,255,255,.08)!important;--chip-amber:rgba(255,255,255,.08)!important;--chip-mint:rgba(255,255,255,.08)!important;--chip-lilac:rgba(255,255,255,.08)!important;--chip-rose:rgba(255,255,255,.08)!important;--series-1:#e5e7eb!important;--series-2:#9ca3af!important;--series-3:#6b7280!important}',
+    'html.tcioe-dark [data-theme="dark"],html.tcioe-dark [data-theme="dark"] .viz{--accent:#f3f4f6!important;--accent-hover:#fff!important;--accent-ink:#f3f4f6!important;--accent-soft:#9ca3af!important;--accent-wash:rgba(255,255,255,.08)!important;--accent-ring:rgba(255,255,255,.18)!important;--info:#d1d5db!important;--info-wash:rgba(255,255,255,.08)!important;--chip-blue:rgba(255,255,255,.08)!important;--chip-amber:rgba(255,255,255,.08)!important;--chip-mint:rgba(255,255,255,.08)!important;--chip-lilac:rgba(255,255,255,.08)!important;--chip-rose:rgba(255,255,255,.08)!important;--series-1:#e5e7eb!important;--series-2:#9ca3af!important;--series-3:#6b7280!important}',
     'html.tcioe-dark .bg-accent,html.tcioe-dark .bg-accent *{color:#111!important}',
     'html.tcioe-dark .chip{filter:grayscale(1) brightness(1.25)}',
     'html.tcioe-dark aside .text-danger{color:#e5e7eb!important}',
@@ -93,7 +120,7 @@
   }
   // The back gesture closes whatever is open on top of the page before leaving it.
   window.tcioeBack = function () {
-    if (closeNotes()) return true;
+    if (closeSheet() || closeNotes()) return true;
     var menu = document.querySelector('[aria-label="Close navigation"]');
     if (menu && menu.getBoundingClientRect().x >= 0) { menu.click(); return true; }
     if (document.querySelector('[role="dialog"]')) {
@@ -234,28 +261,6 @@
   aboutSwitch.innerHTML = icon('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/>') + '<span>About this app</span>';
   aboutSwitch.onclick = function () { PortalApp.about(); };
 
-  var graphs = document.createElement('button');
-  graphs.type = 'button';
-  function graphsOff() { return localStorage.getItem('tcioe.graphs') === 'off'; }
-  graphs.onclick = function () {
-    localStorage.setItem('tcioe.graphs', graphsOff() ? 'on' : 'off');
-    placeGraphsSwitch();
-  };
-  function placeGraphsSwitch() {
-    var home = location.pathname === '/dashboard';
-    document.documentElement.classList.toggle('tcioe-nographs', home && graphsOff());
-    var all = home && [].slice.call(document.querySelectorAll('main a, main button')).filter(function (node) {
-      return node.textContent.trim() === 'All results';
-    })[0];
-    if (!all) { graphs.remove(); return; }
-    if (graphs.nextSibling !== all) {
-      graphs.className = all.className + ' tcioe-graphs';
-      all.parentNode.insertBefore(graphs, all);
-    }
-    var label = graphsOff() ? 'Show graphs' : 'Hide graphs';
-    if (graphs.textContent !== label) graphs.textContent = label;
-  }
-
   // The portal's bug button reports to the college site. In this app it opens the project's
   // GitHub issues instead.
   document.addEventListener('click', function (event) {
@@ -284,13 +289,133 @@
     if (name === 'Table' || name === 'List') localStorage.setItem('tcioe.routineView', name);
   }, true);
 
+  // The pencil beside the bell chooses which parts of Home are shown.
+  var parts = [
+    ['classes', 'Classes today', 'Summary'],
+    ['gpa', 'Latest GPA', 'Summary'],
+    ['wifi', 'WiFi this month', 'Summary'],
+    ['loans', 'Library loans', 'Summary'],
+    ['upnext', 'Up next', 'Schedule'],
+    ['g-gpa', 'GPA by semester', 'Graphs'],
+    ['g-grades', 'Grade distribution', 'Graphs'],
+    ['g-load', 'Weekly class load', 'Graphs'],
+    ['g-wifi', 'WiFi this month', 'Graphs']
+  ];
+  function hiddenParts() {
+    var saved = localStorage.getItem('tcioe.hidden');
+    if (saved !== null) return saved.split(',').filter(Boolean);
+    // Carries over the earlier "Hide graphs" choice.
+    return localStorage.getItem('tcioe.graphs') === 'off' ? ['g-gpa', 'g-grades', 'g-load', 'g-wifi'] : [];
+  }
+  function show(node, visible) {
+    if (node) node.toggleAttribute('data-tcioe-off', !visible);
+  }
+  function heading(selector, text) {
+    return [].slice.call(document.querySelectorAll(selector)).filter(function (node) {
+      return node.textContent.trim() === text;
+    })[0];
+  }
+  function applyParts() {
+    if (location.pathname !== '/dashboard') return;
+    var hidden = hiddenParts();
+    var grid = document.querySelector('main .grid.border-y');
+    var graphSection = null, anyStat = false, anyGraph = false;
+    parts.forEach(function (part) {
+      var visible = hidden.indexOf(part[0]) < 0, node = null, title;
+      if (part[2] === 'Summary' && grid) {
+        node = [].slice.call(grid.children).filter(function (child) {
+          var label = child.querySelector('p');
+          return label && label.textContent.trim() === part[1];
+        })[0];
+        anyStat = anyStat || visible;
+      } else if (part[0] === 'upnext') {
+        title = heading('main section h2', part[1]);
+        node = title && title.closest('section');
+      } else if (part[2] === 'Graphs') {
+        title = heading('main section.viz h3', part[1]);
+        node = title && title.closest('section.viz');
+        if (node) graphSection = node.parentElement.closest('section');
+        anyGraph = anyGraph || visible;
+      }
+      show(node, visible);
+    });
+    show(grid, anyStat);
+    show(graphSection, anyGraph);
+  }
+
+  var sheet = document.createElement('div');
+  sheet.className = 'tcioe-sheet';
+  function closeSheet() {
+    var wasOpen = document.documentElement.classList.contains('tcioe-editing');
+    document.documentElement.classList.remove('tcioe-editing');
+    return wasOpen;
+  }
+  function openSheet() {
+    var hidden = hiddenParts(), group = '';
+    sheet.innerHTML = '<div><header><span>Edit Home</span><button type="button" aria-label="Close">' + icon('<path d="M18 6 6 18M6 6l12 12"/>') + '</button></header></div>';
+    var body = sheet.firstChild;
+    body.querySelector('button').onclick = closeSheet;
+    parts.forEach(function (part) {
+      if (part[2] !== group) {
+        group = part[2];
+        body.appendChild(document.createElement('h4')).textContent = group;
+      }
+      var row = body.appendChild(document.createElement('label'));
+      row.appendChild(document.createElement('span')).textContent = part[1];
+      var box = row.appendChild(document.createElement('input'));
+      box.type = 'checkbox';
+      box.checked = hidden.indexOf(part[0]) < 0;
+      box.onchange = function () {
+        var next = hiddenParts().filter(function (key) { return key !== part[0]; });
+        if (!box.checked) next.push(part[0]);
+        localStorage.setItem('tcioe.hidden', next.join(','));
+        applyParts();
+      };
+    });
+    document.documentElement.classList.add('tcioe-editing');
+  }
+  sheet.onclick = function (event) { if (event.target === sheet) closeSheet(); };
+
+  var pencil = document.createElement('button');
+  pencil.type = 'button';
+  pencil.setAttribute('aria-label', 'Edit Home');
+  pencil.innerHTML = icon('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>');
+  pencil.onclick = openSheet;
+  function placePencil() {
+    if (location.pathname !== '/dashboard' || bell.parentNode === null) { pencil.remove(); closeSheet(); return; }
+    if (pencil.nextSibling === bell) return;
+    pencil.className = bell.className.replace('tcioe-bell', 'tcioe-edit');
+    bell.parentNode.insertBefore(pencil, bell);
+  }
+
+  // Today's card (list) or row (table) stands out, and the list opens scrolled to it.
+  var scrolledTo = null;
+  function markToday() {
+    if (location.pathname !== '/routine') { scrolledTo = null; return; }
+    var day = new Date().toLocaleDateString('en-US', { weekday: 'long' });
+    [].forEach.call(document.querySelectorAll('main h2'), function (title) {
+      var card = title.parentElement.parentElement;
+      var today = title.textContent.trim() === day;
+      card.toggleAttribute('data-tcioe-today', today);
+      if (today && !scrolledTo) {
+        scrolledTo = card;
+        setTimeout(function () { card.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 350);
+      }
+    });
+    [].forEach.call(document.querySelectorAll('main tbody tr'), function (row) {
+      row.toggleAttribute('data-tcioe-today', !!row.cells[0] && row.cells[0].textContent.trim() === day);
+    });
+  }
+
   // Controls added inside the portal's own layout wait until the portal has finished starting.
   function place() {
     if (document.readyState !== 'complete') return;
     placeBell(document.getElementById('portal-activity-rail'));
     placeLockSwitch();
-    placeGraphsSwitch();
+    placePencil();
+    applyParts();
     preferList();
+    markToday();
   }
 
   // The portal swaps pages without reloading, so keep checking what belongs on screen.
@@ -312,6 +437,7 @@
   }
   document.documentElement.appendChild(bar);
   document.documentElement.appendChild(scrim);
+  document.documentElement.appendChild(sheet);
 
   // Put the app's controls in as soon as the portal draws its own, not on the next timer tick.
   var queued = false;

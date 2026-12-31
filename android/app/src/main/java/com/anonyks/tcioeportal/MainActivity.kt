@@ -222,7 +222,7 @@ class MainActivity : Activity() {
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(screenColor(darkPage))
-            addView(topBar(this@MainActivity, darkPage, "TCIOE Portal") { dialog.dismiss() })
+            addView(topBar(this@MainActivity, darkPage, "TCIOE") { dialog.dismiss() })
             addView(popup, LinearLayout.LayoutParams(-1, 0, 1f))
         }
         fitSystemBars(content)

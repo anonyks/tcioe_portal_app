@@ -60,7 +60,7 @@ class AppLock(private val activity: Activity) {
     private fun lock() {
         val dialog = Dialog(activity, android.R.style.Theme_DeviceDefault_DayNight)
         val text = TextView(activity)
-        text.text = "TCIOE Portal is locked"
+        text.text = "TCIOE is locked"
         text.gravity = Gravity.CENTER
         text.setPadding(0, 0, 0, 36)
         val button = Button(activity)
@@ -86,7 +86,7 @@ class AppLock(private val activity: Activity) {
         unlock()
     }
 
-    private fun unlock() = ask("Unlock TCIOE Portal") {
+    private fun unlock() = ask("Unlock TCIOE") {
         screen?.dismiss()
         screen = null
     }

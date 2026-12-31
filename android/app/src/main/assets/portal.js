@@ -287,14 +287,17 @@
     var parts = title && /^(Good \w+, )(.*)$/.exec(title.textContent);
     return parts ? { title: title, hello: parts[1], portal: parts[2] } : null;
   }
+  // Every greeting on screen, the saved copy of Home too, takes the name kept on the phone
+  // before it is first painted.
   function applyName() {
-    var found = location.pathname === '/dashboard' && greeting();
-    if (!found) return;
     var name = localStorage.getItem(NAME);
-    var value = name ? found.hello + name : null;
-    if (found.title.getAttribute('data-tcioe-hello') === value) return;
-    if (value) found.title.setAttribute('data-tcioe-hello', value);
-    else found.title.removeAttribute('data-tcioe-hello');
+    [].forEach.call(document.querySelectorAll('main h1'), function (title) {
+      var parts = /^(Good \w+, )/.exec(title.textContent);
+      var value = name && parts ? parts[1] + name : null;
+      if (title.getAttribute('data-tcioe-hello') === value) return;
+      if (value) title.setAttribute('data-tcioe-hello', value);
+      else title.removeAttribute('data-tcioe-hello');
+    });
   }
   new MutationObserver(applyName).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
 

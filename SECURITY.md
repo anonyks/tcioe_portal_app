@@ -1,6 +1,6 @@
 # Security
 
-Please do not open a public issue for a security problem. Use **Security → Report a vulnerability** on this repository to send it privately.
+Please do not open a public issue for a security problem. Send it privately with the "Report a vulnerability" button under this repository's Security tab.
 
 Include the app version, your Android version and the steps to reproduce it. Never send passwords, sign-in codes or cookies.
 

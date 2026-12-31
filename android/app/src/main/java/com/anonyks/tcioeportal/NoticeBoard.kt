@@ -19,7 +19,6 @@ private const val FEED = "https://exam.tcioe.edu.np/api/notices?scope=all&page=1
 class NoticeBoard(
     private val activity: Activity,
     private val dark: Boolean,
-    private val openPage: (String) -> Unit,
     private val openFile: (String) -> Unit,
 ) {
     private val saved = activity.getSharedPreferences("notices", Context.MODE_PRIVATE)
@@ -74,10 +73,7 @@ class NoticeBoard(
 
         @JavascriptInterface
         fun page(url: String) = activity.runOnUiThread {
-            if (safe(url)) {
-                dialog.dismiss()
-                openPage(url)
-            }
+            if (safe(url)) showReader(activity, dark, "Notice", url, openFile)
         }
 
         @JavascriptInterface

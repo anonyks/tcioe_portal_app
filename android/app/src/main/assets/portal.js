@@ -469,6 +469,15 @@
     else location.assign('/services');
   }, true);
 
+  // Some alerts link to a /notices page the portal does not have; show the app's notices.
+  document.addEventListener('click', function (event) {
+    if (!event.target.closest('a[href="/notices"]')) return;
+    event.preventDefault();
+    event.stopPropagation();
+    closeNotes();
+    PortalApp.openNotices();
+  }, true);
+
   // Controls added inside the portal's own layout wait until the portal has finished starting.
   function place() {
     if (document.readyState !== 'complete') return;

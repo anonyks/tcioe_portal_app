@@ -272,10 +272,6 @@ class MainActivity : Activity() {
         NoticeBoard(
             this,
             darkPage,
-            openPage = { url ->
-                errorView.visibility = View.GONE
-                web.loadUrl(url)
-            },
             openFile = { url -> download(url, web.settings.userAgentString, null, null) },
         ).show()
     }

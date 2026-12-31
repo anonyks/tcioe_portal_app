@@ -57,7 +57,6 @@
     'html.tcioe-notes .bug-fab{display:none!important}',
     // Parts of Home switched off with the pencil.
     '[data-tcioe-off]{display:none!important}',
-    '.tcioe-edit+.tcioe-bell{margin-left:-8px!important}',
     '.tcioe-sheet{position:fixed;inset:0;z-index:70;display:none;flex-direction:column;justify-content:flex-end;background:rgba(0,0,0,.5);font:14px sans-serif}',
     'html.tcioe-editing .tcioe-sheet{display:flex}',
     'html.tcioe-editing .bug-fab{display:none!important}',
@@ -288,8 +287,10 @@
     if (name === 'Table' || name === 'List') localStorage.setItem('tcioe.routineView', name);
   }, true);
 
-  // The pencil beside the bell chooses which parts of Home are shown.
+  // The pencil under the greeting chooses which parts of Home are shown.
   var parts = [
+    ['projects', 'Department projects', 'Shortcuts'],
+    ['shortcut', 'Routine button', 'Shortcuts'],
     ['classes', 'Classes today', 'Summary'],
     ['gpa', 'Latest GPA', 'Summary'],
     ['wifi', 'WiFi this month', 'Summary'],
@@ -314,8 +315,23 @@
       return node.textContent.trim() === text;
     })[0];
   }
+  // The buttons under the greeting: Department projects, then the round routine button.
+  function shortcuts() {
+    var projects = [].slice.call(document.querySelectorAll('main header a, main header button')).filter(function (node) {
+      return node.textContent.trim() === 'Department projects';
+    })[0];
+    var routine = projects && projects.nextElementSibling;
+    return { projects: projects, routine: routine === pencil ? null : routine };
+  }
   function applyParts() {
     if (location.pathname !== '/dashboard') return;
+    // "Live from campus systems" is title enough for the graphs.
+    var numbers = heading('main section h2', 'Your term in numbers');
+    if (numbers) {
+      show(numbers, false);
+      if (numbers.nextElementSibling && !numbers.nextElementSibling.textContent) show(numbers.nextElementSibling, false);
+    }
+    var buttons = shortcuts();
     var hidden = hiddenParts();
     var grid = document.querySelector('main .grid.border-y');
     var graphSection = null, anyStat = false, anyGraph = false;
@@ -327,6 +343,8 @@
           return label && label.textContent.trim() === part[1];
         })[0];
         anyStat = anyStat || visible;
+      } else if (part[2] === 'Shortcuts') {
+        node = part[0] === 'projects' ? buttons.projects : buttons.routine;
       } else if (part[0] === 'upnext') {
         title = heading('main section h2', part[1]);
         node = title && title.closest('section');
@@ -381,10 +399,11 @@
   pencil.innerHTML = icon('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>');
   pencil.onclick = openSheet;
   function placePencil() {
-    if (location.pathname !== '/dashboard' || bell.parentNode === null) { pencil.remove(); closeSheet(); return; }
-    if (pencil.nextSibling === bell) return;
-    pencil.className = bell.className.replace('tcioe-bell', 'tcioe-edit');
-    bell.parentNode.insertBefore(pencil, bell);
+    var row = location.pathname === '/dashboard' && shortcuts();
+    if (!row || !row.projects) { pencil.remove(); if (location.pathname !== '/dashboard') closeSheet(); return; }
+    if (pencil.parentNode === row.projects.parentNode) return;
+    pencil.className = (row.routine || row.projects).className + ' tcioe-edit';
+    row.projects.parentNode.appendChild(pencil);
   }
 
   // Today's card (list) or row (table) stands out, and the list opens scrolled to it.

@@ -447,15 +447,16 @@
     });
   }
 
+  function safely(step) {
+    try { step(); } catch (error) { console.warn('TCIOE: a feature failed', error); }
+  }
+
   // Controls added inside the portal's own layout wait until the portal has finished starting.
   function place() {
     if (document.readyState !== 'complete') return;
-    placeBell(document.getElementById('portal-activity-rail'));
-    placeLockSwitch();
-    placePencil();
-    applyParts();
-    preferList();
-    markToday();
+    // Each on its own, so a change to the portal that breaks one feature leaves the rest working.
+    [function () { placeBell(document.getElementById('portal-activity-rail')); },
+      placeLockSwitch, placePencil, applyParts, preferList, markToday].forEach(safely);
   }
 
   // The portal swaps pages without reloading, so keep checking what belongs on screen.
@@ -470,8 +471,8 @@
     buttons.forEach(function (button) {
       button.classList.toggle('on', button.path === location.pathname);
     });
-    readColor();
-    if (document.readyState === 'complete') followPhoneTheme();
+    safely(readColor);
+    if (document.readyState === 'complete') safely(followPhoneTheme);
     place();
     if (location.pathname.indexOf('/login') === 0) PortalApp.signedOut();
   }

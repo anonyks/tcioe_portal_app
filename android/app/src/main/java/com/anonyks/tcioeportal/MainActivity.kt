@@ -28,6 +28,7 @@ import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.URLUtil
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -76,8 +77,8 @@ class MainActivity : Activity() {
     private lateinit var updater: Updater
     private var splash: View? = null
 
-    private val themeScript by lazy { asset("theme.js") }
-    private val pageScript by lazy { themeScript + asset("portal.js") }
+    private val themeScript by lazy { if (Repair.plain(this)) "" else asset("theme.js") }
+    private val pageScript by lazy { if (Repair.plain(this)) "" else themeScript + asset("portal.js") }
 
     private fun asset(name: String) = assets.open(name).bufferedReader().use { it.readText() }
 
@@ -93,12 +94,18 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        Repair.watch(this)
+        if (Repair.keepsCrashing(this)) {
+            startActivity(Intent(this, RepairActivity::class.java))
+            finish()
+            return
+        }
         updater = Updater(this)
 
         web = newWebView()
         web.addJavascriptInterface(ScrollReport(), "PortalApp")
         web.setBackgroundColor(getColor(R.color.background))
-        if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+        if (themeScript.isNotEmpty() && WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
             WebViewCompat.addDocumentStartJavaScript(web, themeScript, setOf("https://portal.tcioe.edu.np"))
         }
         web.setOnTouchListener { _, event ->
@@ -137,8 +144,9 @@ class MainActivity : Activity() {
         if (savedInstanceState == null || web.restoreState(savedInstanceState) == null) {
             web.loadUrl(HOME)
         }
-        updater.check(asked = false)
         watchNetwork()
+        // Only a run that lasts counts as healthy.
+        root.postDelayed({ Repair.recovered(this) }, 20_000)
     }
 
     /** Loads the page by itself when the connection comes back, with nothing to tap. */
@@ -149,13 +157,16 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
-        updater.close()
+        if (::updater.isInitialized) updater.close()
         network?.let { getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(it) }
         super.onDestroy()
     }
 
     override fun onStart() {
         super.onStart()
+        if (!::updater.isInitialized) return
+        // Checked on every return to the app, at most twice a day, whatever the page is doing.
+        updater.check(asked = false)
         if (!firstStart && errorView.visibility == View.VISIBLE) reload()
         appLock.onStart(firstStart)
         firstStart = false
@@ -340,6 +351,13 @@ class MainActivity : Activity() {
     }
 
     private val client = object : WebViewClient() {
+        /** The page's process can die on its own, for example when memory runs out. Start over. */
+        override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+            Repair.noteCrash(this@MainActivity)
+            Repair.restart(this@MainActivity)
+            return true
+        }
+
         /** College pages stay in the app. Links the user taps to other sites open in the browser. */
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             val url = request.url

@@ -2,4 +2,5 @@
 <resources>
     <string name="app_name">TCIOE</string>
     <string name="asset_statements" translatable="false">[{\"include\": \"https://portal.tcioe.edu.np/.well-known/assetlinks.json\"}]</string>
+    <string name="repair_short">Updates and repair</string>
 </resources>

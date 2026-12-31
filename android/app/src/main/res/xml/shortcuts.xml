@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="repair"
+        android:icon="@drawable/ic_repair"
+        android:shortcutShortLabel="@string/repair_short">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.anonyks.tcioeportal"
+            android:targetClass="com.anonyks.tcioeportal.RepairActivity" />
+    </shortcut>
+</shortcuts>

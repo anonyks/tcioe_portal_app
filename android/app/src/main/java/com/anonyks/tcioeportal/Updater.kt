@@ -14,6 +14,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 private const val FEED = "https://api.github.com/repos/anonyks/tcioe_portal_app/releases/latest"
+const val RELEASES = "https://github.com/anonyks/tcioe_portal_app/releases/latest"
 private const val DOWNLOADS = "https://github.com/anonyks/tcioe_portal_app/releases/download/"
 private const val STATUS = "com.anonyks.tcioeportal.INSTALL_STATUS"
 private const val EVERY_MS = 12 * 60 * 60 * 1000L
@@ -40,7 +41,7 @@ class Updater(private val activity: Activity) {
                     if (ask != null) activity.startActivity(ask)
                 }
                 PackageInstaller.STATUS_SUCCESS, PackageInstaller.STATUS_FAILURE_ABORTED -> {}
-                else -> toast("The update could not be installed")
+                else -> failed("The update could not be installed")
             }
         }
     }
@@ -61,27 +62,53 @@ class Updater(private val activity: Activity) {
         val now = System.currentTimeMillis()
         if (!asked && now - prefs.getLong("checked", 0) < EVERY_MS) return
         Thread {
-            try {
-                val connection = URL(FEED).openConnection()
-                connection.connectTimeout = 15000
-                connection.readTimeout = 15000
-                if ((connection as? HttpURLConnection)?.responseCode == 404) {
-                    if (asked) toast("No updates have been published yet")
-                    return@Thread
-                }
-                val release = JSONObject(connection.getInputStream().bufferedReader().use { it.readText() })
-                prefs.edit().putLong("checked", now).apply()
-                val version = release.getString("tag_name").removePrefix("v")
-                val assets = release.getJSONArray("assets")
-                val url = (0 until assets.length())
-                    .map { assets.getJSONObject(it).getString("browser_download_url") }
-                    .firstOrNull { it.startsWith(DOWNLOADS) && it.endsWith(".apk") }
-                if (url != null && newer(version, current)) offer(version, url)
-                else if (asked) toast("You have the latest version")
-            } catch (e: Exception) {
-                if (asked) toast("Couldn't check for updates")
+            // Two ways to ask: the API allows only so many calls from one network, such as
+            // campus WiFi, so the ordinary releases page is the fallback.
+            val latest = fromApi() ?: fromPage()
+            if (latest == null) {
+                if (asked) failed("Couldn't check for updates")
+                return@Thread
             }
+            prefs.edit().putLong("checked", now).apply()
+            val (version, url) = latest
+            if (newer(version, current)) offer(version, url)
+            else if (asked) toast("You have the latest version")
         }.start()
+    }
+
+    private fun open(address: String) = (URL(address).openConnection() as HttpURLConnection).apply {
+        connectTimeout = 15000
+        readTimeout = 15000
+    }
+
+    private fun fromApi(): Pair<String, String>? = try {
+        val release = JSONObject(open(FEED).inputStream.bufferedReader().use { it.readText() })
+        val assets = release.getJSONArray("assets")
+        val url = (0 until assets.length())
+            .map { assets.getJSONObject(it).getString("browser_download_url") }
+            .firstOrNull { it.startsWith(DOWNLOADS) && it.endsWith(".apk") }
+        url?.let { release.getString("tag_name").removePrefix("v") to it }
+    } catch (e: Exception) {
+        null
+    }
+
+    /** The releases page redirects to the newest tag; the file name is fixed by release.sh. */
+    private fun fromPage(): Pair<String, String>? = try {
+        val connection = open(RELEASES)
+        connection.instanceFollowRedirects = false
+        val tag = connection.getHeaderField("Location")?.substringAfter("/releases/tag/", "") ?: ""
+        if (Regex("v?[0-9]+([.][0-9]+)*").matches(tag)) tag.removePrefix("v") to "$DOWNLOADS$tag/tcioe-portal.apk"
+        else null
+    } catch (e: Exception) {
+        null
+    }
+
+    private fun failed(what: String) = activity.runOnUiThread {
+        if (activity.isFinishing) return@runOnUiThread
+        choose(
+            activity, what, "You can download the newest version yourself and install it over this one.",
+            "Open downloads page" to { openDownloads(activity) }, listOf("Close" to {}),
+        )
     }
 
     private fun newer(offered: String, installed: String): Boolean {
@@ -126,7 +153,7 @@ class Updater(private val activity: Activity) {
                     open.commit(PendingIntent.getBroadcast(activity, id, status, flags).intentSender)
                 }
             } catch (e: Exception) {
-                toast("The update could not be downloaded")
+                failed("The update could not be downloaded")
             } finally {
                 busy = false
             }

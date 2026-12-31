@@ -8,3 +8,4 @@ and sends nothing about you to its author.
 - Signing out deletes the saved page copies. Uninstalling deletes everything the app stored. Downloads stay in your Downloads folder.
 - Permissions: internet, and fingerprint or screen lock if you turn the lock on. Your fingerprint never reaches the app.
 - The app talks to portal.tcioe.edu.np, id.tcioe.edu.np, exam.tcioe.edu.np and the college pages you open.
+- "Report a problem" and the bug button open this project's GitHub issues in your browser. Nothing is sent automatically; leave personal details out of a public issue.

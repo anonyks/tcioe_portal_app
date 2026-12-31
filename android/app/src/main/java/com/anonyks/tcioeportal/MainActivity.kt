@@ -60,6 +60,8 @@ internal fun isCollegeHost(host: String?) =
     host != null && (host == "tcioe.edu.np" || host.endsWith(".tcioe.edu.np"))
 
 /** One screen: the portal in a web view. Cookies are kept on disk, so sign-in survives restarts. */
+private const val ISSUES = "https://github.com/anonyks/tcioe_portal_app/issues/new"
+
 class MainActivity : Activity() {
     private lateinit var web: WebView
     private lateinit var root: FrameLayout
@@ -286,6 +288,9 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun about() = runOnUiThread { showAbout(this@MainActivity, darkPage, ::openOutside) }
+
+        @JavascriptInterface
+        fun reportProblem() = runOnUiThread { openOutside(Uri.parse(ISSUES)) }
 
         @JavascriptInterface
         fun colors(red: Int, green: Int, blue: Int) = runOnUiThread { paintSystemBars(Color.rgb(red, green, blue)) }

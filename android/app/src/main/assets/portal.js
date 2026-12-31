@@ -13,21 +13,20 @@
 
   if (location.hostname !== 'portal.tcioe.edu.np') return;
 
-  // Phone layout added by the app: a bottom bar, and a full-screen view of the portal's
+  // Phone layout added by the app: a bottom bar, and a floating view of the portal's
   // notification panel, which the portal itself only shows on screens 1280px or wider.
   var style = document.createElement('style');
   style.textContent = [
     '.tcioe-bar{position:fixed;left:0;right:0;bottom:0;height:62px;z-index:32;display:none;border-top:1px solid rgba(128,128,128,.25)}',
     '.tcioe-bar button{flex:1;position:relative;border:0;background:none;color:#4b5563;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:600 11px sans-serif}',
-    '.tcioe-bar button.on{color:#2f4fc4}',
-    'html.tcioe-dark .tcioe-bar button{color:#c3c9d4}',
-    'html.tcioe-dark .tcioe-bar button.on{color:#93a8ff}',
+    '.tcioe-bar button.on{color:#14161a}',
+    'html.tcioe-dark .tcioe-bar button{color:#8b919c}',
+    'html.tcioe-dark .tcioe-bar button.on{color:#fff}',
     // The portal's faintest text is hard to read on a phone, and its bug icon vanishes in dark mode.
     'html.tcioe-phone .text-ink-faint,html.tcioe-phone .eyebrow{color:#5f6673!important}',
     'html.tcioe-dark .text-ink-faint,html.tcioe-dark .eyebrow{color:#a6adba!important}',
-    'html.tcioe-dark button:has(>svg.lucide-bug){color:#111!important}',
     // Saved copies of pages run no scripts, so the app's buttons would be dead there.
-    '@media (scripting: none){.tcioe-bar,.tcioe-head,.tcioe-bell{display:none!important}}',
+    '@media (scripting: none){.tcioe-bar,.tcioe-bell,.tcioe-graphs,.bug-fab{display:none!important}}',
     // Tighter spacing on a phone, so a screen holds more. Sizes are in rem, so this scales them.
     'html.tcioe-phone{font-size:14px}',
     'html.tcioe-phone main>.flex-1{padding:14px 14px 20px!important}',
@@ -42,29 +41,35 @@
     'html.tcioe-phone section.viz .relative>div.flex[style*="px"]{height:104px!important}',
     '.tcioe-bell{position:relative}',
     '.tcioe-bell+button{margin-left:-8px!important}',
+    'html.tcioe-dark .tcioe-dot{background:#fff!important;color:#111!important}',
     '.tcioe-dot{position:absolute;top:1px;right:0;min-width:16px;height:16px;border-radius:8px;background:#e5484d;color:#fff;font:700 10px/16px sans-serif;text-align:center}',
     'html.tcioe-phone .tcioe-bar{display:flex}',
     'html.tcioe-phone .h-dvh{height:calc(100dvh - 62px)!important}',
-    'html.tcioe-phone button:has(>svg.lucide-bug){margin-bottom:62px}',
-    // The panel's header: title on the left, close on the top right, like every other screen of the app.
-    '.tcioe-head{position:fixed;top:0;left:0;right:0;height:56px;z-index:61;display:none;align-items:center;justify-content:space-between;padding:0 14px 0 16px;border-bottom:1px solid rgba(128,128,128,.25);color:#191c22;font:700 17px sans-serif}',
-    '.tcioe-head button{width:36px;height:36px;border-radius:18px;border:1px solid rgba(128,128,128,.35);background:none;color:inherit;display:flex;align-items:center;justify-content:center;padding:0}',
-    'html.tcioe-dark .tcioe-head{color:#f3f4f6}',
-    'html.tcioe-notes .tcioe-head{display:flex}',
-    'html.tcioe-notes button:has(>svg.lucide-bug){display:none!important}',
-    'html.tcioe-notes #portal-activity-rail{display:block!important;position:fixed!important;top:56px;right:0;bottom:0;left:0;width:100%!important;z-index:60;border:0!important}',
-    'html.tcioe-notes #portal-activity-rail>*{width:100%!important;max-width:100%!important}'
+    'html.tcioe-phone .bug-fab{margin-bottom:62px}',
+    // Alerts float over the page as a card under the bell; a tap outside closes it.
+    '.tcioe-scrim{position:fixed;inset:0;z-index:59;display:none;background:rgba(0,0,0,.35)}',
+    'html.tcioe-notes .tcioe-scrim{display:block}',
+    'html.tcioe-notes #portal-activity-rail{display:block!important;position:fixed!important;top:56px!important;right:10px!important;left:auto!important;bottom:auto!important;width:min(350px,calc(100vw - 20px))!important;height:66dvh!important;z-index:60;overflow:hidden!important;border:1px solid rgba(128,128,128,.3)!important;border-radius:18px;box-shadow:0 16px 48px rgba(0,0,0,.45)}',
+    'html.tcioe-notes #portal-activity-rail>*{width:100%!important;max-width:100%!important;height:100%!important}',
+    'html.tcioe-notes .bug-fab{display:none!important}',
+    // Graphs on Home can be switched off.
+    'html.tcioe-nographs section.viz{display:none!important}',
+    // Dark mode is white and grey only. Red and green stay where they mean failed or passed.
+    'html.tcioe-dark *{--accent:#f3f4f6!important;--accent-hover:#fff!important;--accent-ink:#f3f4f6!important;--accent-soft:#9ca3af!important;--accent-wash:rgba(255,255,255,.08)!important;--accent-ring:rgba(255,255,255,.18)!important;--info:#d1d5db!important;--info-wash:rgba(255,255,255,.08)!important;--chip-blue:rgba(255,255,255,.08)!important;--chip-amber:rgba(255,255,255,.08)!important;--chip-mint:rgba(255,255,255,.08)!important;--chip-lilac:rgba(255,255,255,.08)!important;--chip-rose:rgba(255,255,255,.08)!important;--series-1:#e5e7eb!important;--series-2:#9ca3af!important;--series-3:#6b7280!important}',
+    'html.tcioe-dark .bg-accent,html.tcioe-dark .bg-accent *{color:#111!important}',
+    'html.tcioe-dark .chip,html.tcioe-dark svg.lucide{filter:grayscale(1) brightness(1.25)}',
+    'html.tcioe-dark aside .text-danger{color:#e5e7eb!important}',
+    // The bug button follows the theme.
+    '.bug-fab{background:#fff!important;color:#14161a!important;border:1px solid rgba(128,128,128,.35)!important}',
+    'html.tcioe-dark .bug-fab{background:#1c1f26!important;color:#f3f4f6!important}'
   ].join('');
   document.head.appendChild(style);
 
   function icon(paths) {
     return '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + paths + '</svg>';
   }
-  var head = document.createElement('div');
-  head.className = 'tcioe-head';
-  head.innerHTML = '<span>Alerts</span><button type="button" aria-label="Close">' + icon('<path d="M18 6 6 18M6 6l12 12"/>') + '</button>';
-  var close = head.querySelector('button');
-
+  var scrim = document.createElement('div');
+  scrim.className = 'tcioe-scrim';
   function closeNotes() {
     var wasOpen = document.documentElement.classList.contains('tcioe-notes');
     document.documentElement.classList.remove('tcioe-notes');
@@ -105,13 +110,12 @@
       PortalApp.savePage(shownPath);
     }
   }
-  close.onclick = closeNotes;
+  scrim.onclick = closeNotes;
 
   function openNotes() {
     var rail = document.getElementById('portal-activity-rail');
     if (!rail) return;
     rail.style.background = pageColor;
-    head.style.background = pageColor;
     document.documentElement.classList.add('tcioe-notes');
   }
   // The side menu's own link changes page without reloading the whole portal.
@@ -211,6 +215,37 @@
   aboutSwitch.innerHTML = icon('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/>') + '<span>About this app</span>';
   aboutSwitch.onclick = function () { PortalApp.about(); };
 
+  var graphs = document.createElement('button');
+  graphs.type = 'button';
+  function graphsOff() { return localStorage.getItem('tcioe.graphs') === 'off'; }
+  graphs.onclick = function () {
+    localStorage.setItem('tcioe.graphs', graphsOff() ? 'on' : 'off');
+    placeGraphsSwitch();
+  };
+  function placeGraphsSwitch() {
+    var home = location.pathname === '/dashboard';
+    document.documentElement.classList.toggle('tcioe-nographs', home && graphsOff());
+    var all = home && [].slice.call(document.querySelectorAll('main a, main button')).filter(function (node) {
+      return node.textContent.trim() === 'All results';
+    })[0];
+    if (!all) { graphs.remove(); return; }
+    if (graphs.nextSibling !== all) {
+      graphs.className = all.className + ' tcioe-graphs';
+      all.parentNode.insertBefore(graphs, all);
+    }
+    var label = graphsOff() ? 'Show graphs' : 'Hide graphs';
+    if (graphs.textContent !== label) graphs.textContent = label;
+  }
+
+  // The portal's bug button reports to the college site. In this app it opens the project's
+  // GitHub issues instead.
+  document.addEventListener('click', function (event) {
+    if (!event.target.closest('.bug-fab')) return;
+    event.preventDefault();
+    event.stopPropagation();
+    PortalApp.reportProblem();
+  }, true);
+
   // The portal swaps pages without reloading, so keep checking what belongs on screen.
   function update() {
     var rail = document.getElementById('portal-activity-rail');
@@ -227,11 +262,12 @@
     followPhoneTheme();
     placeBell(rail);
     placeLockSwitch();
+    placeGraphsSwitch();
     if (location.pathname.indexOf('/login') === 0) PortalApp.signedOut();
     else if (menu) keepCopy();
   }
   document.body.appendChild(bar);
-  document.body.appendChild(head);
+  document.body.appendChild(scrim);
   update();
   setInterval(update, 700);
 })();

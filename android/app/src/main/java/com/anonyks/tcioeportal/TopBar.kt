@@ -14,7 +14,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 
 /** The app's screen colour, matching its own HTML pages. */
-fun screenColor(dark: Boolean) = Color.parseColor(if (dark) "#0f1115" else "#f4f5f7")
+fun screenColor(dark: Boolean) = Color.parseColor(if (dark) "#000000" else "#ffffff")
 
 /** Title on the left, round close button on the top right: the same on every screen of the app. */
 fun topBar(activity: Activity, dark: Boolean, title: String, close: () -> Unit): View {

@@ -10,6 +10,8 @@ import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Outline
 import android.graphics.Bitmap
+import android.net.ConnectivityManager
+import android.net.Network
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -33,7 +35,6 @@ import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -83,7 +84,9 @@ class MainActivity : Activity() {
     @Volatile
     private var pageAtTop = false
     private lateinit var refresh: SwipeRefreshLayout
-    private lateinit var errorView: LinearLayout
+    private lateinit var errorView: FrameLayout
+    private var retried = false
+    private var network: ConnectivityManager.NetworkCallback? = null
     private lateinit var spinner: ProgressBar
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private val popups = mutableMapOf<WebView, Dialog>()
@@ -111,10 +114,11 @@ class MainActivity : Activity() {
         refresh.setColorSchemeColors(getColor(R.color.refresh_spinner))
         refresh.setProgressBackgroundColorSchemeColor(getColor(R.color.background))
 
-        errorView = buildErrorView()
+        errorView = FrameLayout(this)
+        errorView.visibility = View.GONE
 
         spinner = ProgressBar(this)
-        spinner.indeterminateTintList = ColorStateList.valueOf(getColor(R.color.brand))
+        spinner.indeterminateTintList = ColorStateList.valueOf(getColor(R.color.accent))
 
         root = FrameLayout(this)
         root.addView(refresh)
@@ -134,15 +138,25 @@ class MainActivity : Activity() {
             web.loadUrl(HOME)
         }
         updater.check(asked = false)
+        watchNetwork()
+    }
+
+    /** Loads the page by itself when the connection comes back, with nothing to tap. */
+    private fun watchNetwork() {
+        network = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(available: Network) = runOnUiThread { if (errorView.isShown) reload() }
+        }.also { getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(it) }
     }
 
     override fun onDestroy() {
         updater.close()
+        network?.let { getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(it) }
         super.onDestroy()
     }
 
     override fun onStart() {
         super.onStart()
+        if (!firstStart && errorView.visibility == View.VISIBLE) reload()
         appLock.onStart(firstStart)
         firstStart = false
     }
@@ -194,12 +208,6 @@ class MainActivity : Activity() {
             isClickable = true
             val logo = ImageView(this@MainActivity)
             logo.setImageResource(R.drawable.logo)
-            logo.clipToOutline = true
-            logo.outlineProvider = object : ViewOutlineProvider() {
-                override fun getOutline(view: View, outline: Outline) {
-                    outline.setOval(0, 0, view.width, view.height)
-                }
-            }
             addView(logo, FrameLayout.LayoutParams(size, size, Gravity.CENTER))
         }
         root.addView(cover)
@@ -257,6 +265,7 @@ class MainActivity : Activity() {
     /** Matches the status and navigation bars to the portal's own light or dark page. */
     private fun paintSystemBars(color: Int) {
         darkPage = Color.luminance(color) < 0.4f
+        Look.remember(this, darkPage)
         root.setBackgroundColor(color)
         window.statusBarColor = color
         window.navigationBarColor = color
@@ -268,6 +277,11 @@ class MainActivity : Activity() {
     }
 
     private fun back() {
+        // On the error screen, back means "take me Home" when something else failed to load.
+        if (errorView.visibility == View.VISIBLE && web.url != HOME) {
+            web.loadUrl(HOME)
+            return
+        }
         // Back closes an open menu or panel first, then goes back a page, and asks before leaving.
         web.evaluateJavascript("!!(window.tcioeBack && window.tcioeBack())") { handled ->
             if (handled == "true") return@evaluateJavascript
@@ -283,7 +297,7 @@ class MainActivity : Activity() {
     }
 
     private fun reload() {
-        errorView.visibility = View.GONE
+        spinner.visibility = View.VISIBLE
         if (web.url == null) web.loadUrl(HOME) else web.reload()
     }
 
@@ -357,14 +371,27 @@ class MainActivity : Activity() {
             if (Uri.parse(url).path == "/dashboard") view.clearHistory()
             spinner.visibility = View.GONE
             refresh.isRefreshing = false
+            // Only a real page clears the error screen; Android's own error page is not https.
+            view.evaluateJavascript("location.protocol") {
+                if (it == "\"https:\"") {
+                    retried = false
+                    errorView.visibility = View.GONE
+                }
+            }
         }
 
         override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
             if (view !== web || !request.isForMainFrame) return
             refresh.isRefreshing = false
             spinner.visibility = View.GONE
-            errorView.visibility = View.VISIBLE
             hideSplash()
+            // One quiet second try first: most failures are a single dropped request.
+            if (!retried) {
+                retried = true
+                view.postDelayed({ reload() }, 1500)
+            } else {
+                showError()
+            }
         }
     }
 
@@ -429,38 +456,26 @@ class MainActivity : Activity() {
         Toast.makeText(this, "Downloading $name", Toast.LENGTH_SHORT).show()
     }
 
-    private fun buildErrorView(): LinearLayout {
-        val message = TextView(this).apply {
-            text = "Something went wrong."
-            gravity = Gravity.CENTER
-        }
-        val retry = Button(this).apply {
-            text = "Try Again"
-            setTextColor(android.graphics.Color.WHITE)
-            backgroundTintList = ColorStateList.valueOf(getColor(R.color.brand))
-            setOnClickListener { reload() }
-        }
-        return LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setBackgroundColor(getColor(R.color.background))
-            setPadding(48, 48, 48, 48)
-            addView(message)
-            addView(retry, LinearLayout.LayoutParams(-2, -2))
-            val notices = Button(this@MainActivity)
-            notices.text = "Saved notices"
-            notices.setOnClickListener { showNotices() }
-            addView(notices, LinearLayout.LayoutParams(-2, -2))
-            val pages = Button(this@MainActivity)
-            pages.text = "Saved pages"
-            pages.setOnClickListener { savedPages.choose() }
-            addView(pages, LinearLayout.LayoutParams(-2, -2))
-            val about = Button(this@MainActivity)
-            about.text = "About"
-            about.setOnClickListener { openAbout() }
-            addView(about, LinearLayout.LayoutParams(-2, -2))
-            visibility = View.GONE
-        }
+    /** Rebuilt each time, so it matches the theme and says what is wrong now. */
+    private fun showError() {
+        val online = getSystemService(ConnectivityManager::class.java).activeNetwork != null
+        val look = Palette(Look.dark(this))
+        errorView.removeAllViews()
+        errorView.addView(
+            statusScreen(
+                this, look, R.drawable.ic_offline,
+                if (online) "Couldn't reach the portal" else "You're offline",
+                if (online) "The college server did not answer. It usually works on a second try."
+                else "The page will load by itself when the connection is back.",
+                "Try again" to { reload() },
+                listOf(
+                    "Saved pages" to { savedPages.choose() },
+                    "Saved notices" to { showNotices() },
+                    "About this app" to { openAbout() },
+                ),
+            )
+        )
+        errorView.visibility = View.VISIBLE
     }
 
     /** Android 15 draws apps under the status and navigation bars unless they add this space. */

@@ -231,6 +231,8 @@
     PortalApp.colors(p[0], p[1], p[2]);
   }
 
+  window.tcioeRecolor = readColor;
+
   // A switch for the app's fingerprint lock, in the side menu above "Log out".
   var lockSwitch = document.createElement('button');
   lockSwitch.type = 'button';

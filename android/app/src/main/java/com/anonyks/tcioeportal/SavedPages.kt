@@ -1,7 +1,6 @@
 package com.anonyks.tcioeportal
 
 import android.app.Activity
-import android.app.AlertDialog
 import android.app.Dialog
 import android.graphics.Color
 import android.view.Window
@@ -44,12 +43,10 @@ class SavedPages(private val activity: Activity) {
             Toast.makeText(activity, "No pages saved yet. Open them once while online.", Toast.LENGTH_LONG).show()
             return
         }
-        AlertDialog.Builder(activity)
-            .setTitle("Saved pages")
-            .setItems(saved.map { it.second }.toTypedArray()) { _, index ->
-                show(saved[index].first, saved[index].second)
-            }
-            .show()
+        choose(
+            activity, "Saved pages", "Copies kept on this phone for reading without a connection.",
+            null, saved.map { (path, name) -> name to { show(path, name) } },
+        )
     }
 
     /** Scripts stay off: this is a picture of the page as it was, not the live portal. */
@@ -60,7 +57,7 @@ class SavedPages(private val activity: Activity) {
         web.settings.allowFileAccess = true
         val time = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
             .format(Date(file(path).lastModified()))
-        val dark = Color.luminance(activity.getColor(R.color.background)) < 0.4f
+        val dark = Look.dark(activity)
         val note = TextView(activity)
         note.text = "Offline copy, saved $time"
         note.setTextColor(Color.GRAY)

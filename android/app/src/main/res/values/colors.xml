@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="brand">#186E62</color>
+    <color name="accent">#14161A</color>
     <color name="background">#FFFFFF</color>
-    <color name="refresh_spinner">#186E62</color>
+    <color name="refresh_spinner">#14161A</color>
 </resources>

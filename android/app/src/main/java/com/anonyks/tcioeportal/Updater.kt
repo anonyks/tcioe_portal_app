@@ -1,7 +1,6 @@
 package com.anonyks.tcioeportal
 
 import android.app.Activity
-import android.app.AlertDialog
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -97,12 +96,10 @@ class Updater(private val activity: Activity) {
 
     private fun offer(version: String, url: String) = activity.runOnUiThread {
         if (activity.isFinishing) return@runOnUiThread
-        AlertDialog.Builder(activity)
-            .setTitle("Update available")
-            .setMessage("Version $version is ready. You have $current.")
-            .setPositiveButton("Update") { _, _ -> install(url) }
-            .setNegativeButton("Later", null)
-            .show()
+        choose(
+            activity, "Update available", "Version $version is ready. You have $current.",
+            "Update" to { install(url) }, listOf("Later" to {}),
+        )
     }
 
     private fun install(url: String) {

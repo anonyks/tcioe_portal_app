@@ -9,11 +9,7 @@ import android.hardware.biometrics.BiometricManager
 import android.os.Build
 import android.os.CancellationSignal
 import android.os.SystemClock
-import android.view.Gravity
 import android.view.Window
-import android.widget.Button
-import android.widget.LinearLayout
-import android.widget.TextView
 import android.widget.Toast
 import android.window.OnBackInvokedDispatcher
 
@@ -59,19 +55,12 @@ class AppLock(private val activity: Activity) {
     /** A full-screen cover, so it also hides any panel that was open. */
     private fun lock() {
         val dialog = Dialog(activity, android.R.style.Theme_DeviceDefault_DayNight)
-        val text = TextView(activity)
-        text.text = "TCIOE is locked"
-        text.gravity = Gravity.CENTER
-        text.setPadding(0, 0, 0, 36)
-        val button = Button(activity)
-        button.text = "Unlock"
-        button.setOnClickListener { unlock() }
-        val content = LinearLayout(activity)
-        content.orientation = LinearLayout.VERTICAL
-        content.gravity = Gravity.CENTER
-        content.setBackgroundColor(activity.getColor(R.color.background))
-        content.addView(text)
-        content.addView(button, LinearLayout.LayoutParams(-2, -2))
+        val look = Palette(Look.dark(activity))
+        val content = statusScreen(
+            activity, look, R.drawable.ic_lock, "TCIOE is locked",
+            "Use your fingerprint or screen lock to open it.", "Unlock" to { unlock() },
+        )
+        fitSystemBars(content)
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
         dialog.setContentView(content)
         dialog.setCancelable(false)
@@ -82,6 +71,7 @@ class AppLock(private val activity: Activity) {
         }
         dialog.show()
         dialog.window?.setLayout(-1, -1)
+        darkIconsIfLight(dialog, look.dark)
         screen = dialog
         unlock()
     }

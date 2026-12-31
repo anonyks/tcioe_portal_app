@@ -25,6 +25,8 @@
     on + ' main button[type=button].w-full,' + on + ' main form button[type=submit]{height:52px!important;border-radius:26px!important;box-shadow:none!important;background:transparent!important;border:1px solid var(--l-line)!important;color:var(--l-ink)!important}',
     on + ' main form:first-of-type button[type=submit]{background:var(--l-ink)!important;border-color:var(--l-ink)!important;color:var(--l-bg)!important}',
     on + ' main form:first-of-type button[type=submit] *{color:var(--l-bg)!important}',
+    // Passkeys wait on the college listing this app.
+    on + ' main button[data-tcioe-soon]::after{content:"Soon";margin-left:8px;padding:2px 7px;border-radius:8px;background:#6b7280;color:#fff;font:700 10px/1.4 sans-serif}',
     // Campus Single Sign-On, the second form, does not work at present.
     on + ' main form:nth-of-type(2) button[type=submit]::after{content:"Broken";margin-left:8px;padding:2px 7px;border-radius:8px;background:#dc2626;color:#fff;font:700 10px/1.4 sans-serif}',
     '.tcioe-top,.tcioe-gets,.tcioe-foot{display:none}',
@@ -115,6 +117,9 @@
       if (!node.children.length && node.textContent.trim() === 'Your device did not return a passkey.') {
         node.textContent = 'No passkey came back. Until the college approves this app, enter your code below.';
       }
+    });
+    [].forEach.call(document.querySelectorAll('main button'), function (node) {
+      if (node.textContent.trim() === 'Use a passkey') node.setAttribute('data-tcioe-soon', '');
     });
     // The welcome belongs to the first step only.
     if (location.pathname !== '/login') {

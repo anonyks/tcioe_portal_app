@@ -74,6 +74,11 @@
     'html.tcioe-dark .tcioe-sheet input:checked::after{background:#141518}',
     '@keyframes tcioe-rise{from{transform:translateY(30%);opacity:0}to{transform:none;opacity:1}}',
     '@media (prefers-reduced-motion: no-preference){.tcioe-sheet>div{animation:tcioe-rise .24s cubic-bezier(.2,.8,.2,1)}}',
+    // The date under the greeting: a large day number with the weekday and month beside it.
+    '.tcioe-date{display:inline-flex;align-items:center;gap:7px}',
+    '.tcioe-date b{font-size:28px;line-height:1;font-weight:800;letter-spacing:-.02em}',
+    '.tcioe-date span{display:flex;flex-direction:column;font-size:10px;line-height:1.3;font-weight:700;letter-spacing:.1em;text-transform:uppercase}',
+    '.tcioe-date small{font:inherit;opacity:.5}',
     // Today in the routine: framed and labelled in the list, a marked row in the table.
     'main section[data-tcioe-today]{border:2px solid #14161a!important;scroll-margin-top:70px}',
     'html.tcioe-dark main section[data-tcioe-today]{border-color:#fff!important}',
@@ -398,9 +403,24 @@
   pencil.setAttribute('aria-label', 'Edit Home');
   pencil.innerHTML = icon('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>');
   pencil.onclick = openSheet;
+  var date = document.createElement('div');
+  date.className = 'tcioe-date text-ink';
+  function placeDate(row) {
+    var original = row.projects.parentNode.firstElementChild;
+    if (original === date) original = date.nextElementSibling;
+    if (!original || !/^\d{1,2} \w+ \d{4}$/.test(original.textContent.trim())) return;
+    var now = new Date();
+    var html = '<b>' + now.getDate() + '</b><span>' + now.toLocaleDateString('en-GB', { weekday: 'short' }) +
+      '<small>' + now.toLocaleDateString('en-GB', { month: 'short' }).slice(0, 3) + '</small></span>';
+    if (date.innerHTML !== html) date.innerHTML = html;
+    date.setAttribute('aria-label', original.textContent.trim());
+    show(original, false);
+    if (date.nextSibling !== original) original.parentNode.insertBefore(date, original);
+  }
   function placePencil() {
     var row = location.pathname === '/dashboard' && shortcuts();
     if (!row || !row.projects) { pencil.remove(); if (location.pathname !== '/dashboard') closeSheet(); return; }
+    placeDate(row);
     if (pencil.parentNode === row.projects.parentNode) return;
     pencil.className = (row.routine || row.projects).className + ' tcioe-edit';
     row.projects.parentNode.appendChild(pencil);

@@ -48,7 +48,8 @@ import androidx.webkit.WebViewFeature
 private const val HOME = "https://portal.tcioe.edu.np/dashboard"
 private const val PICK_FILE = 1
 
-private const val SPLASH_MS = 2000L
+// The splash leaves as soon as the first page is drawn; this is only the limit on a slow network.
+private const val SPLASH_LIMIT_MS = 4000L
 
 private val BLOCKED = listOf("instagram.com", "linkedin.com", "whatsapp.com", "wa.me")
 
@@ -70,6 +71,7 @@ class MainActivity : Activity() {
     private val savedPages by lazy { SavedPages(this) }
     private val appLock by lazy { AppLock(this) }
     private var firstStart = true
+    private var splash: View? = null
 
     private val pageScript by lazy { assets.open("portal.js").bufferedReader().use { it.readText() } }
 
@@ -171,7 +173,7 @@ class MainActivity : Activity() {
     /** The college logo on a plain background while the first page loads underneath. */
     private fun showSplash(root: FrameLayout) {
         val size = (120 * resources.displayMetrics.density).toInt()
-        val splash = FrameLayout(this).apply {
+        val cover = FrameLayout(this).apply {
             setBackgroundColor(getColor(R.color.background))
             isClickable = true
             val logo = ImageView(this@MainActivity)
@@ -184,8 +186,16 @@ class MainActivity : Activity() {
             }
             addView(logo, FrameLayout.LayoutParams(size, size, Gravity.CENTER))
         }
-        root.addView(splash)
-        splash.postDelayed({ root.removeView(splash) }, SPLASH_MS)
+        root.addView(cover)
+        splash = cover
+        cover.postDelayed({ hideSplash() }, SPLASH_LIMIT_MS)
+    }
+
+    private fun hideSplash() {
+        val cover = splash ?: return
+        splash = null
+        cover.animate().alpha(0f).setStartDelay(120).setDuration(260)
+            .withEndAction { root.removeView(cover) }.start()
     }
 
     /** A page that asks for a new window gets one inside the app, with a close button. */
@@ -207,6 +217,7 @@ class MainActivity : Activity() {
             popup.destroy()
         }
         popups[popup] = dialog
+        dialog.window?.setWindowAnimations(R.style.Sheet)
         dialog.show()
         darkIconsIfLight(dialog, darkPage)
         (message.obj as WebView.WebViewTransport).webView = popup
@@ -313,6 +324,14 @@ class MainActivity : Activity() {
             if (view === web && !refresh.isRefreshing) spinner.visibility = View.VISIBLE
         }
 
+        override fun onPageCommitVisible(view: WebView, url: String) {
+            if (view !== web) return
+            // Add the app's layout with the first frame, so it does not pop in later.
+            view.evaluateJavascript(pageScript, null)
+            spinner.visibility = View.GONE
+            hideSplash()
+        }
+
         override fun onPageFinished(view: WebView, url: String) {
             if (view !== web) return
             view.evaluateJavascript(pageScript, null)
@@ -327,6 +346,7 @@ class MainActivity : Activity() {
             refresh.isRefreshing = false
             spinner.visibility = View.GONE
             errorView.visibility = View.VISIBLE
+            hideSplash()
         }
     }
 

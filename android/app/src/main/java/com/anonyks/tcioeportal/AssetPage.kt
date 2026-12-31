@@ -21,6 +21,7 @@ fun showAssetPage(activity: Activity, dark: Boolean, asset: String, name: String
     fitSystemBars(frame)
     dialog.setContentView(frame)
     dialog.setOnDismissListener { page.destroy() }
+    dialog.window?.setWindowAnimations(R.style.Sheet)
     dialog.show()
     dialog.window?.setLayout(-1, -1)
     darkIconsIfLight(dialog, dark)

@@ -7,7 +7,10 @@
   // report whether everything under the finger is at the top; only then may a swipe refresh.
   document.addEventListener('touchstart', function (event) {
     var node = event.target;
-    while (node && node.nodeType === 1 && node.scrollTop <= 0) node = node.parentElement;
+    while (node && node.nodeType === 1 && node.scrollTop <= 0) {
+      if (node.scrollWidth > node.clientWidth + 8 && /auto|scroll/.test(getComputedStyle(node).overflowX)) break;
+      node = node.parentElement;
+    }
     PortalApp.touched(!node || node.nodeType !== 1);
   }, { capture: true, passive: true });
 
@@ -55,15 +58,28 @@
     // Graphs on Home can be switched off.
     'html.tcioe-nographs section.viz{display:none!important}',
     // Dark mode is white and grey only. Red and green stay where they mean failed or passed.
-    'html.tcioe-dark *{--accent:#f3f4f6!important;--accent-hover:#fff!important;--accent-ink:#f3f4f6!important;--accent-soft:#9ca3af!important;--accent-wash:rgba(255,255,255,.08)!important;--accent-ring:rgba(255,255,255,.18)!important;--info:#d1d5db!important;--info-wash:rgba(255,255,255,.08)!important;--chip-blue:rgba(255,255,255,.08)!important;--chip-amber:rgba(255,255,255,.08)!important;--chip-mint:rgba(255,255,255,.08)!important;--chip-lilac:rgba(255,255,255,.08)!important;--chip-rose:rgba(255,255,255,.08)!important;--series-1:#e5e7eb!important;--series-2:#9ca3af!important;--series-3:#6b7280!important}',
+    'html.tcioe-dark [data-theme="dark"],html[data-theme="dark"].tcioe-dark{--accent:#f3f4f6!important;--accent-hover:#fff!important;--accent-ink:#f3f4f6!important;--accent-soft:#9ca3af!important;--accent-wash:rgba(255,255,255,.08)!important;--accent-ring:rgba(255,255,255,.18)!important;--info:#d1d5db!important;--info-wash:rgba(255,255,255,.08)!important;--chip-blue:rgba(255,255,255,.08)!important;--chip-amber:rgba(255,255,255,.08)!important;--chip-mint:rgba(255,255,255,.08)!important;--chip-lilac:rgba(255,255,255,.08)!important;--chip-rose:rgba(255,255,255,.08)!important;--series-1:#e5e7eb!important;--series-2:#9ca3af!important;--series-3:#6b7280!important}',
     'html.tcioe-dark .bg-accent,html.tcioe-dark .bg-accent *{color:#111!important}',
-    'html.tcioe-dark .chip,html.tcioe-dark svg.lucide{filter:grayscale(1) brightness(1.25)}',
+    'html.tcioe-dark .chip{filter:grayscale(1) brightness(1.25)}',
     'html.tcioe-dark aside .text-danger{color:#e5e7eb!important}',
+    // Smoothness: no live blur behind the header, and wide tables scroll on their own layer.
+    'html.tcioe-phone .backdrop-blur-md{-webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:var(--app)!important}',
+    'html.tcioe-phone .overflow-x-auto{overscroll-behavior-x:contain;will-change:scroll-position;scroll-behavior:auto!important}',
+    // Touch feedback and movement.
+    'html{-webkit-tap-highlight-color:transparent}',
+    'button,a{transition:transform .12s ease,opacity .12s ease}',
+    'html.tcioe-phone button:active,html.tcioe-phone a:active{opacity:.7;transform:scale(.97)}',
+    '.tcioe-bar button svg{transition:transform .2s cubic-bezier(.2,.8,.2,1)}',
+    '.tcioe-bar button.on svg{transform:translateY(-1px) scale(1.12)}',
+    '@keyframes tcioe-pop{from{opacity:0;transform:translateY(-8px) scale(.96)}to{opacity:1;transform:none}}',
+    '@keyframes tcioe-fade{from{opacity:0}to{opacity:1}}',
+    '@media (prefers-reduced-motion: no-preference){html.tcioe-notes #portal-activity-rail{transform-origin:top right;animation:tcioe-pop .2s cubic-bezier(.2,.8,.2,1)}html.tcioe-notes .tcioe-scrim{animation:tcioe-fade .2s ease}}',
     // The bug button follows the theme.
     '.bug-fab{background:#fff!important;color:#14161a!important;border:1px solid rgba(128,128,128,.35)!important}',
     'html.tcioe-dark .bug-fab{background:#1c1f26!important;color:#f3f4f6!important}'
   ].join('');
-  document.head.appendChild(style);
+  // Kept outside <body>, so adding them early cannot disturb the portal while it starts.
+  document.documentElement.appendChild(style);
 
   function icon(paths) {
     return '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + paths + '</svg>';
@@ -100,13 +116,14 @@
   }
 
   // Keep a copy of a page for offline reading once it has finished loading.
-  var shownPath = '', shownFor = 0, savedPath = '';
+  var shownPath = '', shownFor = 0, savedPath = '', savedAt = {};
   function keepCopy() {
     if (location.pathname !== shownPath) { shownPath = location.pathname; shownFor = 0; savedPath = ''; }
     var busy = document.querySelector('.animate-pulse') || document.documentElement.classList.contains('tcioe-notes');
     shownFor = busy ? 0 : shownFor + 1;
-    if (shownFor === 4 && savedPath !== shownPath) {
+    if (shownFor === 4 && savedPath !== shownPath && !(Date.now() - savedAt[shownPath] < 600000)) {
       savedPath = shownPath;
+      savedAt[shownPath] = Date.now();
       PortalApp.savePage(shownPath);
     }
   }
@@ -166,11 +183,13 @@
   }, true);
 
   // The page colour as red, green, blue, whatever notation the portal's theme uses.
-  var pageColor = '#ffffff';
+  var pageColor = '';
   var canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
   function readColor() {
     var page = document.querySelector('.bg-app') || document.body;
+    if (!page) return;
     var color = getComputedStyle(page).backgroundColor;
+    if (color === pageColor) return;
     canvas.clearRect(0, 0, 1, 1);
     canvas.fillStyle = color;
     canvas.fillRect(0, 0, 1, 1);
@@ -246,6 +265,34 @@
     PortalApp.reportProblem();
   }, true);
 
+  function viewButton(name) {
+    return [].slice.call(document.querySelectorAll('main button[aria-pressed]')).filter(function (node) {
+      return node.textContent.trim() === name;
+    })[0];
+  }
+  var listedOn = null;
+  function preferList() {
+    if (location.pathname !== '/routine') { listedOn = null; return; }
+    var list = viewButton('List');
+    if (!list || listedOn === list || localStorage.getItem('tcioe.routineView') === 'Table') return;
+    listedOn = list;
+    if (list.getAttribute('aria-pressed') !== 'true') list.click();
+  }
+  document.addEventListener('click', function (event) {
+    var button = event.isTrusted && event.target.closest('main button[aria-pressed]');
+    var name = button && button.textContent.trim();
+    if (name === 'Table' || name === 'List') localStorage.setItem('tcioe.routineView', name);
+  }, true);
+
+  // Controls added inside the portal's own layout wait until the portal has finished starting.
+  function place() {
+    if (document.readyState !== 'complete') return;
+    placeBell(document.getElementById('portal-activity-rail'));
+    placeLockSwitch();
+    placeGraphsSwitch();
+    preferList();
+  }
+
   // The portal swaps pages without reloading, so keep checking what belongs on screen.
   function update() {
     var rail = document.getElementById('portal-activity-rail');
@@ -259,15 +306,55 @@
       button.classList.toggle('on', button.path === location.pathname);
     });
     readColor();
-    followPhoneTheme();
-    placeBell(rail);
-    placeLockSwitch();
-    placeGraphsSwitch();
+    if (document.readyState === 'complete') followPhoneTheme();
+    place();
     if (location.pathname.indexOf('/login') === 0) PortalApp.signedOut();
-    else if (menu) keepCopy();
   }
-  document.body.appendChild(bar);
-  document.body.appendChild(scrim);
+  document.documentElement.appendChild(bar);
+  document.documentElement.appendChild(scrim);
+
+  // Put the app's controls in as soon as the portal draws its own, not on the next timer tick.
+  var queued = false;
+  new MutationObserver(function () {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(function () { queued = false; place(); });
+  }).observe(document.documentElement, { childList: true, subtree: true });
+
+  // The portal changes page without reloading: react at once and ease the new page in.
+  function arrived() {
+    update();
+    var main = document.querySelector('main');
+    if (main && main.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      main.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }],
+        { duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)' });
+    }
+  }
+  var lastPath = location.pathname;
+  function moved() {
+    if (location.pathname === lastPath) return;
+    lastPath = location.pathname;
+    requestAnimationFrame(arrived);
+  }
+  ['pushState', 'replaceState'].forEach(function (name) {
+    var original = history[name];
+    history[name] = function () {
+      var result = original.apply(this, arguments);
+      setTimeout(moved, 0);
+      return result;
+    };
+  });
+  window.addEventListener('popstate', function () { setTimeout(moved, 0); });
+
+  window.addEventListener('load', function () {
+    update();
+    // Fetch the bottom bar's pages ahead of time, so switching to them is quick.
+    var router = window.next && window.next.router;
+    if (router && router.prefetch && location.pathname.indexOf('/login') !== 0) {
+      buttons.forEach(function (button) { if (button.path) router.prefetch(button.path); });
+    }
+  });
+
   update();
-  setInterval(update, 700);
+  setInterval(function () { update(); if (document.querySelector('[aria-label="Open navigation"]')) keepCopy(); }, 700);
 })();

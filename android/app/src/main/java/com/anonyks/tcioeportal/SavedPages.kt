@@ -75,6 +75,7 @@ class SavedPages(private val activity: Activity) {
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
         dialog.setContentView(content)
         dialog.setOnDismissListener { web.destroy() }
+        dialog.window?.setWindowAnimations(R.style.Sheet)
         dialog.show()
         dialog.window?.setLayout(-1, -1)
         darkIconsIfLight(dialog, dark)

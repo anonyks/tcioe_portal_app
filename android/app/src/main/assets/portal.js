@@ -27,7 +27,7 @@
     'html.tcioe-dark .text-ink-faint,html.tcioe-dark .eyebrow{color:#a6adba!important}',
     'html.tcioe-dark button:has(>svg.lucide-bug){color:#111!important}',
     // Saved copies of pages run no scripts, so the app's buttons would be dead there.
-    '@media (scripting: none){.tcioe-bar,.tcioe-close{display:none!important}}',
+    '@media (scripting: none){.tcioe-bar,.tcioe-head,.tcioe-bell{display:none!important}}',
     // Tighter spacing on a phone, so a screen holds more. Sizes are in rem, so this scales them.
     'html.tcioe-phone{font-size:14px}',
     'html.tcioe-phone main>.flex-1{padding:14px 14px 20px!important}',
@@ -40,13 +40,19 @@
     'html.tcioe-phone main .grid.border-y .chip{width:36px!important;height:36px!important}',
     'html.tcioe-phone section.viz{padding:13px}',
     'html.tcioe-phone section.viz .relative>div.flex[style*="px"]{height:104px!important}',
-    '.tcioe-dot{position:absolute;top:6px;left:54%;min-width:16px;height:16px;border-radius:8px;background:#e5484d;color:#fff;font:700 10px/16px sans-serif;text-align:center}',
+    '.tcioe-bell{position:relative}',
+    '.tcioe-bell+button{margin-left:-8px!important}',
+    '.tcioe-dot{position:absolute;top:1px;right:0;min-width:16px;height:16px;border-radius:8px;background:#e5484d;color:#fff;font:700 10px/16px sans-serif;text-align:center}',
     'html.tcioe-phone .tcioe-bar{display:flex}',
     'html.tcioe-phone .h-dvh{height:calc(100dvh - 62px)!important}',
     'html.tcioe-phone button:has(>svg.lucide-bug){margin-bottom:62px}',
-    '.tcioe-close{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:61;border:0;border-radius:22px;height:44px;padding:0 28px;box-shadow:0 2px 10px rgba(0,0,0,.3);background:#2e3a80;color:#fff;font:600 14px sans-serif;display:none}',
-    'html.tcioe-notes .tcioe-close{display:block}',
-    'html.tcioe-notes #portal-activity-rail{display:block!important;position:fixed!important;top:0;right:0;bottom:0;left:0;width:100%!important;z-index:60;border:0!important}',
+    // The panel's header: title on the left, close on the top right, like every other screen of the app.
+    '.tcioe-head{position:fixed;top:0;left:0;right:0;height:56px;z-index:61;display:none;align-items:center;justify-content:space-between;padding:0 14px 0 16px;border-bottom:1px solid rgba(128,128,128,.25);color:#191c22;font:700 17px sans-serif}',
+    '.tcioe-head button{width:36px;height:36px;border-radius:18px;border:1px solid rgba(128,128,128,.35);background:none;color:inherit;display:flex;align-items:center;justify-content:center;padding:0}',
+    'html.tcioe-dark .tcioe-head{color:#f3f4f6}',
+    'html.tcioe-notes .tcioe-head{display:flex}',
+    'html.tcioe-notes button:has(>svg.lucide-bug){display:none!important}',
+    'html.tcioe-notes #portal-activity-rail{display:block!important;position:fixed!important;top:56px;right:0;bottom:0;left:0;width:100%!important;z-index:60;border:0!important}',
     'html.tcioe-notes #portal-activity-rail>*{width:100%!important;max-width:100%!important}'
   ].join('');
   document.head.appendChild(style);
@@ -54,9 +60,10 @@
   function icon(paths) {
     return '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + paths + '</svg>';
   }
-  var close = document.createElement('button');
-  close.className = 'tcioe-close';
-  close.textContent = 'Close';
+  var head = document.createElement('div');
+  head.className = 'tcioe-head';
+  head.innerHTML = '<span>Alerts</span><button type="button" aria-label="Close">' + icon('<path d="M18 6 6 18M6 6l12 12"/>') + '</button>';
+  var close = head.querySelector('button');
 
   function closeNotes() {
     var wasOpen = document.documentElement.classList.contains('tcioe-notes');
@@ -104,6 +111,7 @@
     var rail = document.getElementById('portal-activity-rail');
     if (!rail) return;
     rail.style.background = pageColor;
+    head.style.background = pageColor;
     document.documentElement.classList.add('tcioe-notes');
   }
   // The side menu's own link changes page without reloading the whole portal.
@@ -118,24 +126,35 @@
   var buttons = [
     ['Home', '/dashboard', '<path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/>'],
     ['Routine', '/routine', '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/>'],
-    ['Results', '/results', '<circle cx="12" cy="8" r="6"/><path d="m8.5 13.5-1.5 8 5-3 5 3-1.5-8"/>'],
-    ['Notices', null, '<path d="M5 3h10l4 4v14H5z"/><path d="M9 12h6M9 16h6"/>'],
-    ['Alerts', null, '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>']
+    ['Classroom', '/classroom', '<path d="M2 9.5 12 5l10 4.5L12 14z"/><path d="M6 11.5V17c3 2.5 9 2.5 12 0v-5.5M22 9.5V15"/>'],
+    ['Notices', null, '<path d="M5 3h10l4 4v14H5z"/><path d="M9 12h6M9 16h6"/>']
   ].map(function (item) {
     var button = document.createElement('button');
     button.innerHTML = icon(item[2]) + '<span>' + item[0] + '</span>';
     button.onclick = function () {
       if (item[1]) go(item[1]);
-      else if (item[0] === 'Notices') PortalApp.openNotices();
-      else openNotes();
+      else PortalApp.openNotices();
     };
     button.path = item[1];
     bar.appendChild(button);
     return button;
   });
+  // Alerts sit in the portal's header, beside its light and dark switch.
+  var bell = document.createElement('button');
+  bell.type = 'button';
+  bell.setAttribute('aria-label', 'Alerts');
+  bell.innerHTML = icon('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>');
+  bell.onclick = openNotes;
   var dot = document.createElement('span');
   dot.className = 'tcioe-dot';
-  buttons[4].appendChild(dot);
+  bell.appendChild(dot);
+  function placeBell(rail) {
+    var theme = document.querySelector('[aria-label="Switch to dark mode"],[aria-label="Switch to light mode"]');
+    if (!rail || !theme) { bell.remove(); return; }
+    if (bell.nextSibling === theme) return;
+    bell.className = theme.className + ' tcioe-bell';
+    theme.parentNode.insertBefore(bell, theme);
+  }
 
   // Following a notification leaves the panel, so the page it opens is not hidden behind it.
   document.addEventListener('click', function (event) {
@@ -206,12 +225,13 @@
     });
     readColor();
     followPhoneTheme();
+    placeBell(rail);
     placeLockSwitch();
     if (location.pathname.indexOf('/login') === 0) PortalApp.signedOut();
     else if (menu) keepCopy();
   }
   document.body.appendChild(bar);
-  document.body.appendChild(close);
+  document.body.appendChild(head);
   update();
   setInterval(update, 700);
 })();

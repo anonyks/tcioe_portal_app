@@ -4,11 +4,8 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.app.Dialog
 import android.graphics.Color
-import android.os.Build
 import android.view.Window
-import android.view.WindowInsets
 import android.webkit.WebView
-import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -63,31 +60,24 @@ class SavedPages(private val activity: Activity) {
         web.settings.allowFileAccess = true
         val time = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
             .format(Date(file(path).lastModified()))
-        val title = TextView(activity)
-        title.text = "$name, saved $time"
-        title.setPadding(36, 24, 36, 8)
-        val close = Button(activity)
-        close.text = "Close"
-        close.setOnClickListener { dialog.dismiss() }
+        val dark = Color.luminance(activity.getColor(R.color.background)) < 0.4f
+        val note = TextView(activity)
+        note.text = "Offline copy, saved $time"
+        note.setTextColor(Color.GRAY)
+        note.setPadding(36, 0, 36, 12)
         val content = LinearLayout(activity)
         content.orientation = LinearLayout.VERTICAL
-        content.addView(title)
+        content.setBackgroundColor(screenColor(dark))
+        content.addView(topBar(activity, dark, name) { dialog.dismiss() })
+        content.addView(note)
         content.addView(web, LinearLayout.LayoutParams(-1, 0, 1f))
-        content.addView(close, LinearLayout.LayoutParams(-1, -2))
-        content.setBackgroundColor(activity.getColor(R.color.background))
-        title.setTextColor(if (Color.luminance(activity.getColor(R.color.background)) < 0.4f) Color.WHITE else Color.BLACK)
-        content.setOnApplyWindowInsetsListener { view, insets ->
-            if (Build.VERSION.SDK_INT >= 30) {
-                val bars = insets.getInsets(WindowInsets.Type.systemBars())
-                view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-            }
-            insets
-        }
+        fitSystemBars(content)
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
         dialog.setContentView(content)
         dialog.setOnDismissListener { web.destroy() }
         dialog.show()
         dialog.window?.setLayout(-1, -1)
+        darkIconsIfLight(dialog, dark)
         web.loadUrl("file://" + file(path).absolutePath)
     }
 }

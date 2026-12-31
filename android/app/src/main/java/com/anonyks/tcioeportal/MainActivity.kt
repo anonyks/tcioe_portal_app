@@ -191,16 +191,13 @@ class MainActivity : Activity() {
         val popup = newWebView()
         val dialog = Dialog(this, android.R.style.Theme_DeviceDefault_DayNight)
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
-        val close = Button(this).apply {
-            text = "Close"
-            setOnClickListener { dialog.dismiss() }
-        }
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            fitsSystemWindows = true
-            addView(close, LinearLayout.LayoutParams(-2, -2).apply { gravity = Gravity.END })
+            setBackgroundColor(screenColor(darkPage))
+            addView(topBar(this@MainActivity, darkPage, "TCIOE Portal") { dialog.dismiss() })
             addView(popup, LinearLayout.LayoutParams(-1, 0, 1f))
         }
+        fitSystemBars(content)
         dialog.setContentView(content)
         dialog.setOnDismissListener {
             popups.remove(popup)
@@ -209,6 +206,7 @@ class MainActivity : Activity() {
         }
         popups[popup] = dialog
         dialog.show()
+        darkIconsIfLight(dialog, darkPage)
         (message.obj as WebView.WebViewTransport).webView = popup
         message.sendToTarget()
     }

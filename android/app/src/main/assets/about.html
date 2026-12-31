@@ -8,7 +8,7 @@
   .dark { --bg:#0f1115; --card:#191c22; --ink:#f3f4f6; --soft:#a6adba; --line:#2a2e37; --brand:#93a8ff }
   * { box-sizing:border-box; margin:0 }
   body { background:var(--bg); color:var(--ink); font:14px/1.5 sans-serif; padding-bottom:20px }
-  header { position:sticky; top:0; display:flex; align-items:center; justify-content:space-between; padding:12px 16px; background:var(--bg); border-bottom:1px solid var(--line) }
+  header { position:sticky; top:0; display:flex; align-items:center; justify-content:space-between; height:56px; padding:0 14px 0 16px; background:var(--bg); border-bottom:1px solid var(--line) }
   h1 { font-size:18px }
   h2 { font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:var(--soft); margin:18px 16px 6px }
   section { margin:0 12px; padding:4px 14px; background:var(--card); border:1px solid var(--line); border-radius:14px }
@@ -17,13 +17,13 @@
   li + li, p + p { border-top:1px solid var(--line) }
   .soft { color:var(--soft) }
   button { font:600 14px sans-serif; color:var(--brand); background:none; border:0; padding:0 }
-  header button { border:1px solid var(--line); border-radius:18px; padding:8px 14px }
   #name { padding:18px 16px 0; font-size:20px; font-weight:700 }
   #version { padding:0 16px; color:var(--soft) }
+  header button { width:36px; height:36px; padding:0; display:flex; align-items:center; justify-content:center; color:var(--ink); background:none; border:1px solid var(--line); border-radius:18px }
 </style>
 </head>
 <body>
-<header><h1>About</h1><button onclick="About.close()">Close</button></header>
+<header><h1>About</h1><button onclick="About.close()" aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></header>
 <p id="name">TCIOE Portal</p>
 <div id="version"></div>
 

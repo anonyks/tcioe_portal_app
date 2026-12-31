@@ -172,6 +172,9 @@ class MainActivity : Activity() {
         }
 
         trimStorage()
+        // A phone that force-closes the app drops its timers, so set them again on every start.
+        Reminders.schedule(this)
+        Todos.schedule(this)
         if (savedInstanceState == null || web.restoreState(savedInstanceState) == null) {
             web.loadUrl(HOME)
         }

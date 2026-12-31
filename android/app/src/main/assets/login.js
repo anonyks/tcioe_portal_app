@@ -15,14 +15,14 @@
     on + ' main{padding:68px 22px 20px!important}',
     on + ' main>div{display:block!important}',
     on + ' main>div>div:first-child,' + on + ' main>div>div:first-child div{background:transparent!important;border-color:var(--l-line)!important;box-shadow:none!important}',
-    on + ' main>div>div:first-child>div{border:0!important;padding:0!important}',
+    on + ' main>div>div:first-child,' + on + ' main>div>div:first-child>div{border:0!important;padding:0!important}',
     on + ' main h1{font-size:34px!important;font-weight:800!important;letter-spacing:-.02em;color:var(--l-ink)!important}',
     on + ' main p,' + on + ' main span,' + on + ' main li{color:var(--l-soft)!important}',
     on + ' main label,' + on + ' main a{color:var(--l-ink)!important}',
     on + ' main img{width:92px!important;height:auto!important}',
     on + ' main input:not([type=checkbox]){height:52px!important;border-radius:16px!important;background:var(--l-field)!important;border:1px solid var(--l-line)!important;color:var(--l-ink)!important}',
     on + ' main input::placeholder{color:var(--l-soft)!important;opacity:.6}',
-    on + ' main form button[type=submit]{height:52px!important;border-radius:26px!important;box-shadow:none!important;background:transparent!important;border:1px solid var(--l-line)!important;color:var(--l-ink)!important}',
+    on + ' main button[type=button].w-full,' + on + ' main form button[type=submit]{height:52px!important;border-radius:26px!important;box-shadow:none!important;background:transparent!important;border:1px solid var(--l-line)!important;color:var(--l-ink)!important}',
     on + ' main form:first-of-type button[type=submit]{background:var(--l-ink)!important;border-color:var(--l-ink)!important;color:var(--l-bg)!important}',
     on + ' main form:first-of-type button[type=submit] *{color:var(--l-bg)!important}',
     // Campus Single Sign-On, the second form, does not work at present.
@@ -87,14 +87,15 @@
     ['Results', '<path d="M5 21V10M12 21V3M19 21v-7"/>'],
     ['Notices', '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a2 2 0 0 0 3.4 0"/>']
   ].map(function (entry) { return '<div>' + icon(entry[1]) + entry[0] + '</div>'; }).join(''));
-  var foot = make('p', 'tcioe-foot', 'Unofficial student app. Your password goes only to the college portal.');
-  var hint = make('p', 'tcioe-hint', "Passkeys don't work in this app yet. Use your password and code.");
+  var foot = make('p', 'tcioe-foot', 'Unofficial student app');
+  var hint = make('p', 'tcioe-hint', "Passkeys don't work in this app yet.");
 
   function set(node, text) {
     if (node && node.textContent !== text) node.textContent = text;
   }
   function place() {
-    var here = location.pathname === '/login';
+    // Sign-in and the steps around it: the two-step code and a forgotten password.
+    var here = /^\/(login|forgot-password)(\/|$)/.test(location.pathname);
     var front = location.pathname === '/';
     document.documentElement.classList.toggle('tcioe-login', here);
     document.documentElement.classList.toggle('tcioe-front', front);
@@ -108,6 +109,15 @@
     if (document.readyState !== 'complete') return;
     if (top.parentNode !== document.body) document.body.appendChild(top);
     if (front) return;
+    var passkey = [].slice.call(document.querySelectorAll('main button')).filter(function (b) { return /passkey/i.test(b.textContent); })[0];
+    if (passkey && passkey.nextElementSibling !== hint) passkey.parentNode.insertBefore(hint, passkey.nextElementSibling);
+    if (!passkey) hint.remove();
+    // The welcome belongs to the first step only.
+    if (location.pathname !== '/login') {
+      gets.remove();
+      foot.remove();
+      return;
+    }
     var title = document.querySelector('main h1');
     if (!title) return;
     set(title, 'TCIOE');
@@ -115,9 +125,6 @@
     set(line, 'Your campus, in your pocket');
     if (foot.parentNode !== document.body) document.body.appendChild(foot);
     if (line && line.parentNode.nextElementSibling !== gets) line.parentNode.parentNode.insertBefore(gets, line.parentNode.nextElementSibling);
-    var passkey = [].slice.call(document.querySelectorAll('main button')).filter(function (b) { return /passkey/i.test(b.textContent); })[0];
-    if (passkey && passkey.nextElementSibling !== hint) passkey.parentNode.insertBefore(hint, passkey.nextElementSibling);
-    if (!passkey) hint.remove();
   }
   window.addEventListener('load', place);
   setInterval(place, 400);

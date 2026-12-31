@@ -43,13 +43,13 @@
 
 <h2>About</h2>
 <section>
-  <p>Unofficial student app, not run by the campus. Check the portal for anything that matters.</p>
+  <p>Unofficial student app.</p>
   <p class="soft">Uses AndroidX (Apache 2.0) and Lucide icon shapes (ISC).</p>
 </section>
 
 <script>
 if (About.dark()) document.documentElement.className = 'dark';
-document.getElementById('version').textContent = 'Version ' + About.version() + ' · unofficial student app';
+document.getElementById('version').textContent = 'Version ' + About.version() ;
 document.querySelectorAll('[data-link]').forEach(function (button) {
   button.onclick = function () { About.open(button.getAttribute('data-link')); };
 });

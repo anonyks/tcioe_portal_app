@@ -1,0 +1,19 @@
+# Changelog
+
+## 1.36
+First public release.
+
+### The portal on a phone
+- Bottom bar, alerts, light and dark mode, pull to refresh and back gesture.
+- Edit Home: choose its parts and the name it greets you by.
+- Routine shown as a list with today highlighted.
+- Restyled sign-in and two-step code screens.
+
+### Fast and offline
+- Last Home shown while the app starts, and saved copies of main pages and alerts while they load.
+- Public notices with search and filters, readable offline.
+
+### Tools
+- Class reminders 10 minutes ahead, switched from the Up next clock.
+- To-do list with reminders, repeats, priorities, steps and undo.
+- App lock, update check, self-repair, and links that open in their own apps.

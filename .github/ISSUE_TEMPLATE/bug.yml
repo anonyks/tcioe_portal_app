@@ -1,0 +1,18 @@
+name: Bug report
+description: Something is broken or looks wrong
+labels: [bug]
+body:
+  - type: textarea
+    attributes: { label: What happened, description: What did you do, and what did you expect? }
+    validations: { required: true }
+  - type: input
+    attributes: { label: App version, description: Shown on the About screen }
+    validations: { required: true }
+  - type: input
+    attributes: { label: Phone and Android version }
+  - type: checkboxes
+    attributes:
+      label: Before you post
+      options:
+        - label: I removed names, roll numbers, marks and other personal details.
+          required: true

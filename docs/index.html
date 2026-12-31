@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TCIOE Portal - unofficial student app for Thapathali Campus</title>
+<meta name="description" content="The Thapathali Campus student portal made to feel like a phone app: routine, reminders, notices and a to-do list. Unofficial, free and open source.">
+<meta property="og:title" content="TCIOE Portal">
+<meta property="og:description" content="Your campus, in your pocket. Unofficial student app for Android.">
+<meta property="og:image" content="https://anonyks.github.io/tcioe_portal_app/img/banner.png">
+<meta property="og:url" content="https://anonyks.github.io/tcioe_portal_app/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/logo.png">
+<style>
+  :root { --bg:#fff; --soft:#f6f7f8; --ink:#14161a; --dim:#5b6270; --line:#e5e7eb; --btn:#14161a; --btn-ink:#fff }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0e1013; --soft:#15181d; --ink:#f3f4f6; --dim:#9ca3af; --line:#262a31; --btn:#f3f4f6; --btn-ink:#111 } }
+  * { box-sizing:border-box }
+  html { scroll-behavior:smooth }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif }
+  a { color:inherit }
+  .wrap { max-width:1040px; margin:0 auto; padding:0 24px }
+  nav { display:flex; align-items:center; gap:22px; height:68px; font-size:14px }
+  nav .brand { display:flex; align-items:center; gap:10px; margin-right:auto; font-weight:700; font-size:16px; text-decoration:none }
+  nav a { text-decoration:none; color:var(--dim) }
+  nav a:hover { color:var(--ink) }
+  nav .brand { color:var(--ink) }
+  .hero { display:grid; grid-template-columns:1.2fr 1fr; gap:48px; align-items:center; padding:48px 0 80px }
+  h1 { margin:0 0 14px; font-size:clamp(38px, 6vw, 62px); line-height:1.05; letter-spacing:-.03em }
+  h2 { margin:0 0 8px; font-size:30px; letter-spacing:-.02em }
+  h3 { margin:14px 0 4px; font-size:16px }
+  p.lead { margin:0 0 28px; font-size:19px; color:var(--dim); max-width:30em }
+  .actions { display:flex; flex-wrap:wrap; gap:12px }
+  .btn { display:inline-flex; align-items:center; gap:9px; padding:13px 22px; border-radius:999px; border:1px solid var(--line); text-decoration:none; font-weight:600; transition:transform .15s }
+  .btn:hover { transform:translateY(-1px) }
+  .btn.main { background:var(--btn); color:var(--btn-ink); border-color:var(--btn) }
+  .small { margin-top:16px; font-size:13px; color:var(--dim) }
+  .phone { display:block; width:100%; border-radius:30px; border:1px solid var(--line); box-shadow:0 24px 60px rgba(0,0,0,.22) }
+  .hero .phone { max-width:300px; justify-self:center }
+  section { padding:64px 0; border-top:1px solid var(--line) }
+  section > .wrap > p { margin:0 0 32px; color:var(--dim) }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:16px }
+  .card { padding:22px; border:1px solid var(--line); border-radius:18px; background:var(--soft) }
+  .card p { margin:0; color:var(--dim); font-size:14px }
+  svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round }
+  .shots { display:flex; gap:20px; overflow-x:auto; padding:4px 2px 26px; scroll-snap-type:x mandatory }
+  figure { flex:0 0 240px; margin:0; scroll-snap-align:start }
+  figure .phone { box-shadow:none }
+  figcaption { margin-top:10px; font-size:13px; text-align:center; color:var(--dim) }
+  ol { padding-left:20px; max-width:36em }
+  details { border-bottom:1px solid var(--line); padding:14px 0 }
+  summary { cursor:pointer; font-weight:600 }
+  details p { margin:8px 0 0; color:var(--dim) }
+  code { display:block; overflow-wrap:anywhere; padding:12px 14px; border-radius:12px; background:var(--soft); border:1px solid var(--line); font-size:12px }
+  footer { padding:36px 0 56px; border-top:1px solid var(--line); font-size:13px; color:var(--dim) }
+  @media (max-width:760px) { .hero { grid-template-columns:1fr; padding-top:24px } nav a.hide { display:none } }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior:auto } .btn { transition:none } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav>
+    <a class="brand" href="#"><img src="img/logo.png" alt="" width="30" height="30">TCIOE Portal</a>
+    <a class="hide" href="#features">Features</a>
+    <a class="hide" href="#screens">Screens</a>
+    <a class="hide" href="#install">Install</a>
+    <a href="https://github.com/anonyks/tcioe_portal_app">GitHub</a>
+  </nav>
+  <header class="hero">
+    <div>
+      <h1>Your campus, in your pocket.</h1>
+      <p class="lead">The Thapathali Campus student portal made to feel like a phone app, with your routine, class reminders, notices and a to-do list close at hand.</p>
+      <div class="actions">
+        <a class="btn main" href="https://github.com/anonyks/tcioe_portal_app/releases/latest/download/tcioe-portal.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 11l5 5 5-5M5 21h14"/></svg>Download for Android</a>
+        <a class="btn" href="https://github.com/anonyks/tcioe_portal_app/releases">All releases</a>
+      </div>
+      <p class="small">Android 8 or newer. About 300 KB. Free and open source. An unofficial student project.</p>
+    </div>
+    <img class="phone" src="img/home-dark.jpg" alt="The app's Home screen showing the next class and a to-do list">
+  </header>
+</div>
+
+<section id="features">
+  <div class="wrap">
+    <h2>What it adds</h2>
+    <p>The portal stays the source of everything. The app makes it quicker to use on a phone.</p>
+    <div class="grid">
+      <div class="card"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4"/></svg><h3>Made for phones</h3><p>Bottom bar, alerts, light and dark mode, and a Home screen you arrange yourself.</p></div>
+      <div class="card"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><h3>Class reminders</h3><p>A notification 10 minutes before each class, read from your own routine.</p></div>
+      <div class="card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M4 12h10M4 18h6M16 17l2 2 4-4"/></svg><h3>To-do list</h3><p>Due dates, reminders, repeats, priorities and steps. It stays on your phone.</p></div>
+      <div class="card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><h3>Kind to slow networks</h3><p>Your last saved pages show at once, then update when the portal answers.</p></div>
+      <div class="card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6zM14 2v6h6M9 13h8M9 17h8"/></svg><h3>Campus notices</h3><p>Search and filter public notices, and read them without a connection.</p></div>
+      <div class="card"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><h3>Private</h3><p>No server, ads or analytics. Optional fingerprint lock. Sign-in stays with the college.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="screens">
+  <div class="wrap">
+    <h2>Screens</h2>
+    <p>Names and figures shown are placeholders.</p>
+    <div class="shots">
+      <figure><img class="phone" loading="lazy" src="img/home-light.jpg" alt="Home in light mode"><figcaption>Light mode</figcaption></figure>
+      <figure><img class="phone" loading="lazy" src="img/routine.jpg" alt="Routine with today highlighted"><figcaption>Routine</figcaption></figure>
+      <figure><img class="phone" loading="lazy" src="img/menu.jpg" alt="Side menu with the Reminder and App lock switches"><figcaption>Side menu</figcaption></figure>
+      <figure><img class="phone" loading="lazy" src="img/notices.jpg" alt="Campus notices with filters"><figcaption>Notices</figcaption></figure>
+      <figure><img class="phone" loading="lazy" src="img/todo.jpg" alt="Task editor"><figcaption>New task</figcaption></figure>
+      <figure><img class="phone" loading="lazy" src="img/customise.jpg" alt="Edit Home"><figcaption>Edit Home</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap">
+    <h2>Install</h2>
+    <p>The app is not on the Play Store. It installs from the file below.</p>
+    <ol>
+      <li><a href="https://github.com/anonyks/tcioe_portal_app/releases/latest/download/tcioe-portal.apk">Download the APK</a> on your phone.</li>
+      <li>Open it and allow installs from your browser when Android asks.</li>
+      <li>Sign in on the college's own page. Later versions are offered inside the app.</li>
+    </ol>
+    <p>Releases are signed with this SHA-256 certificate fingerprint:</p>
+    <code>C0:FD:91:F3:61:63:4D:EE:91:AF:8A:DE:8B:BE:10:C8:CC:34:01:48:2F:1E:0F:91:F1:C5:3A:FB:75:9F:2B:51</code>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Questions</h2>
+    <details><summary>Is this the official college app?</summary><p>No. It is a student project and is not made or run by Thapathali Campus.</p></details>
+    <details><summary>Who sees my password?</summary><p>You type it into the college portal's own page. The app has no server, so nothing is sent to its author. The code is open for anyone to check.</p></details>
+    <details><summary>Why does passkey sign-in not work?</summary><p>Android needs the college website to list the app first. Use your password and code until then.</p></details>
+    <details><summary>Is there an iPhone version?</summary><p>Not yet. The repository holds an early wrapper that has not been tested.</p></details>
+    <details><summary>Something looks broken</summary><p>The portal may have changed. <a href="https://github.com/anonyks/tcioe_portal_app/issues">Open an issue</a> and leave out personal details.</p></details>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    Unofficial student app. The Thapathali Campus name and logo belong to the campus.<br>
+    <a href="https://github.com/anonyks/tcioe_portal_app/blob/main/PRIVACY.md">Privacy</a> · <a href="https://github.com/anonyks/tcioe_portal_app/blob/main/LICENSE">MIT licence</a> · <a href="https://github.com/anonyks/tcioe_portal_app">Source code</a>
+  </div>
+</footer>
+</body>
+</html>

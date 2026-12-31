@@ -10,4 +10,4 @@ version=$(sed -n 's/.*versionName = "\(.*\)"/\1/p' android/app/build.gradle.kts)
 cp android/app/build/outputs/apk/release/app-release.apk android/app/build/tcioe-portal.apk
 gh release create "v$version" android/app/build/tcioe-portal.apk \
   --repo anonyks/tcioe_portal_app --target "$(git rev-parse HEAD)" \
-  --title "Version $version" --generate-notes
+  --title "TCIOE Portal $version" --generate-notes

@@ -1,12 +1,28 @@
 # Privacy policy
 
-TCIOE Portal is an unofficial student app. It has no server of its own, no ads and no analytics,
-and sends nothing about you to its author.
+TCIOE Portal is an unofficial student app. It has no server of its own, no ads and no analytics, and sends nothing about you to its author.
 
-- You sign in on the college's own pages. The app adds its bottom bar and buttons to those pages on your phone.
-- Kept on your phone only: sign-in cookies, offline copies of the Home, Routine, Results and Marks pages, the last public notices, and the lock setting.
-- Signing out deletes the saved page copies. Uninstalling deletes everything the app stored. Downloads stay in your Downloads folder.
-- Permissions: internet, installing its own updates, and fingerprint or screen lock if you turn the lock on. Your fingerprint never reaches the app.
-- The app talks to portal.tcioe.edu.np, id.tcioe.edu.np, exam.tcioe.edu.np and the college pages you open.
-- "Report a problem" and the bug button open this project's GitHub issues in your browser. Nothing is sent automatically; leave personal details out of a public issue.
-- On opening, at most twice a day, the app asks GitHub whether a newer version exists. Nothing about you is sent. If you accept an update it is downloaded from GitHub and Android asks before installing it.
+## Signing in
+You sign in on the college's own pages. The app adds its bottom bar and buttons to those pages on your phone.
+
+## Kept on your phone only
+- Sign-in cookies.
+- Saved copies of Home, Routine, Results, Marks and your alerts, plus a picture of Home shown while the app starts.
+- Your class times (for reminders), your to-do list, the name you chose for the greeting and your settings.
+- The last public notices.
+
+Signing out deletes the saved page copies, the picture, the chosen name and the class reminders. Your to-do list stays until you delete it or uninstall the app. Uninstalling removes everything the app stored. Files you downloaded stay in Downloads.
+
+## Permissions
+| Permission | Why |
+| --- | --- |
+| Internet, network state | To load the portal and notices |
+| Notifications, exact alarms, start after restart | Class and to-do reminders |
+| Fingerprint or screen lock | Only if you turn App lock on. The app never sees your fingerprint |
+| Install packages | To install its own updates, after Android asks you |
+
+## Who the app talks to
+`portal.tcioe.edu.np`, `id.tcioe.edu.np`, `exam.tcioe.edu.np`, other college pages you open, and GitHub to check for a newer version (at most twice a day, with nothing about you). Links you open go to the app or browser you use for them.
+
+## Bug reports
+The bug button opens this project's GitHub issues in your browser. Nothing is sent automatically. Issues are public, so leave out your name, roll number and screenshots with personal details.

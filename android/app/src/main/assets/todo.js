@@ -12,11 +12,14 @@
     '.tcioe-todo{color:var(--t-ink);margin:22px 0}',
     '.tcioe-todo[data-tcioe-off]{display:none}',
     '.tcioe-todo header{display:flex;align-items:center;gap:10px;margin-bottom:8px}',
-    '.tcioe-todo h2{font-size:19px;font-weight:800;margin:0;flex:1}',
+    '.tcioe-todo h2{font-size:19px;font-weight:800;margin:0}',
     '.tcioe-todo button,.tcioe-task button{font:inherit;color:inherit;background:none;border:1px solid var(--t-line);border-radius:16px;min-height:32px;padding:0 13px}',
-    '.tcioe-todo header button{width:36px;height:36px;border-radius:18px;padding:0;font-size:22px;line-height:1}',
-    '.tcioe-todo nav{display:flex;gap:6px;margin-bottom:8px;font-size:12px}',
-    '.tcioe-todo button.on,.tcioe-task button.on{background:var(--t-ink);border-color:var(--t-ink);color:var(--t-bg)}',
+    '.tcioe-todo nav{display:flex;flex:1;align-items:center}',
+    '.tcioe-todo nav button{border:0;border-radius:0;padding:0 12px;color:var(--t-soft);font-size:13px}',
+    '.tcioe-todo nav button+button{border-left:1px solid var(--t-line)}',
+    '.tcioe-todo nav button.on{color:var(--t-ink);font-weight:700}',
+    '.tcioe-task button.on{background:var(--t-field);border-color:var(--t-ink);font-weight:700}',
+    '.tcioe-task .end button.on{background:var(--t-ink);color:var(--t-bg)}',
     '.tcioe-todo ul{list-style:none;margin:0;padding:0;border:1px solid var(--t-line);border-radius:16px;overflow:hidden}',
     '.tcioe-todo li{display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border-top:1px solid var(--t-line)}',
     '.tcioe-todo li:first-child{border-top:0}',
@@ -135,12 +138,11 @@
     section.textContent = '';
     var head = section.appendChild(make('header'));
     head.appendChild(make('h2', 'To-do'));
-    var add = head.appendChild(button('+', function () { open(); }));
-    add.setAttribute('aria-label', 'Add a task');
-    var tabs = section.appendChild(make('nav'));
+    var tabs = head.appendChild(make('nav'));
     [['open', 'All'], ['today', 'Today'], ['done', 'Done']].forEach(function (tab) {
       tabs.appendChild(button(tab[1], function () { view = tab[0]; draw(); }, view === tab[0]));
     });
+    head.appendChild(button('Add task', function () { open(); }));
     var list = section.appendChild(make('ul'));
     if (!shown.length) list.appendChild(make('li', view === 'done' ? 'Nothing finished yet' : 'Nothing to do', 'none'));
     shown.forEach(function (task) {
@@ -156,7 +158,7 @@
       var steps = task.steps || [];
       var facts = [when(task), task.tag,
         steps.length ? steps.filter(function (s) { return s.done; }).length + '/' + steps.length : '',
-        task.repeat ? 'repeats ' + task.repeat : '', task.at ? '\u23f0' : ''].filter(Boolean).join(' \u00b7 ');
+        task.repeat ? 'repeats ' + task.repeat : '', task.at ? 'reminder set' : ''].filter(Boolean).join(' \u00b7 ');
       if (facts) about.appendChild(make('small', facts, late(task) ? 'late' : ''));
       about.onclick = function () { open(task); };
     });

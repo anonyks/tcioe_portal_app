@@ -95,7 +95,7 @@ class MainActivity : Activity() {
     private var toFront = false
 
     private val themeScript by lazy { if (Repair.plain(this)) "" else asset("theme.js") }
-    private val pageScript by lazy { if (Repair.plain(this)) PLAIN_FIXES else themeScript + asset("portal.js") + asset("login.js") + asset("todo.js") }
+    private val pageScript by lazy { if (Repair.plain(this)) PLAIN_FIXES else themeScript + asset("portal.js") + asset("login.js") + asset("todo.js") + asset("cache.js") }
 
     private fun asset(name: String) = assets.open(name).bufferedReader().use { it.readText() }
 

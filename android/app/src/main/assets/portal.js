@@ -144,7 +144,7 @@
   var shownPath = '', shownFor = 0, savedPath = '', savedAt = {};
   function keepCopy() {
     if (location.pathname !== shownPath) { shownPath = location.pathname; shownFor = 0; savedPath = ''; }
-    var busy = document.querySelector('.animate-pulse') || document.documentElement.classList.contains('tcioe-notes');
+    var busy = document.querySelector('.skeleton, .animate-pulse, .tcioe-copy') || document.documentElement.classList.contains('tcioe-notes');
     shownFor = busy ? 0 : shownFor + 1;
     if (shownFor === 4 && savedPath !== shownPath && !(Date.now() - savedAt[shownPath] < 600000)) {
       savedPath = shownPath;
@@ -250,7 +250,7 @@
   }
   var sentRoutine = '';
   function readRoutine() {
-    if (location.pathname !== '/routine') return;
+    if (location.pathname !== '/routine' || document.querySelector('.tcioe-copy')) return;
     var classes = [];
     [].forEach.call(document.querySelectorAll('main section'), function (section) {
       var day = section.querySelector('h2');

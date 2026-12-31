@@ -13,10 +13,13 @@ import android.os.Bundle
 import android.os.Environment
 import android.os.Message
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
 import android.view.Window
 import android.view.WindowInsets
 import android.webkit.CookieManager
+import android.webkit.JavascriptInterface
 import android.webkit.URLUtil
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -36,6 +39,7 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 
 private const val HOME = "https://portal.tcioe.edu.np"
 private const val PICK_FILE = 1
+
 private const val SPLASH_MS = 2000L
 
 private val BLOCKED = listOf("instagram.com", "linkedin.com", "whatsapp.com", "wa.me")
@@ -50,6 +54,11 @@ private fun isCollegeHost(host: String?) =
 /** One screen: the portal in a web view. Cookies are kept on disk, so sign-in survives restarts. */
 class MainActivity : Activity() {
     private lateinit var web: WebView
+
+    private val pageScript by lazy { assets.open("portal.js").bufferedReader().use { it.readText() } }
+
+    @Volatile
+    private var pageAtTop = false
     private lateinit var refresh: SwipeRefreshLayout
     private lateinit var errorView: LinearLayout
     private lateinit var spinner: ProgressBar
@@ -60,10 +69,17 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
 
         web = newWebView()
+        web.addJavascriptInterface(ScrollReport(), "PortalApp")
+        web.setOnTouchListener { _, event ->
+            if (event.actionMasked == MotionEvent.ACTION_DOWN) pageAtTop = false
+            false
+        }
 
         refresh = SwipeRefreshLayout(this)
-        refresh.addView(web)
+        // Without match_parent the web view gives pages a height of zero and the dashboard is blank.
+        refresh.addView(web, ViewGroup.LayoutParams(-1, -1))
         refresh.setOnRefreshListener { reload() }
+        refresh.setOnChildScrollUpCallback { _, _ -> !pageAtTop || web.canScrollVertically(-1) }
         refresh.setColorSchemeColors(getColor(R.color.refresh_spinner))
         refresh.setProgressBackgroundColorSchemeColor(getColor(R.color.background))
 
@@ -158,12 +174,24 @@ class MainActivity : Activity() {
     }
 
     private fun back() {
-        if (web.canGoBack()) web.goBack() else finish()
+        // Back closes the notification panel first.
+        web.evaluateJavascript("!!(window.tcioeCloseNotes && window.tcioeCloseNotes())") { closed ->
+            if (closed != "true") {
+                if (web.canGoBack()) web.goBack() else finish()
+            }
+        }
     }
 
     private fun reload() {
         errorView.visibility = View.GONE
         if (web.url == null) web.loadUrl(HOME) else web.reload()
+    }
+
+    private inner class ScrollReport {
+        @JavascriptInterface
+        fun touched(atTop: Boolean) {
+            pageAtTop = atTop
+        }
     }
 
     private val client = object : WebViewClient() {
@@ -185,6 +213,7 @@ class MainActivity : Activity() {
 
         override fun onPageFinished(view: WebView, url: String) {
             if (view !== web) return
+            view.evaluateJavascript(pageScript, null)
             spinner.visibility = View.GONE
             refresh.isRefreshing = false
         }

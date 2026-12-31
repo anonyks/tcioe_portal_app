@@ -19,7 +19,7 @@ that is a different one, such as `tcioe.edu.np`), served as `application/json` w
       "namespace": "android_app",
       "package_name": "com.anonyks.tcioeportal",
       "sha256_cert_fingerprints": [
-        "1B:61:EB:B5:B3:CE:62:2A:DE:A0:74:D3:C9:CF:A5:BD:09:01:B0:95:D6:16:2E:45:69:0A:42:8F:9A:D9:02:2F"
+        "C0:FD:91:F3:61:63:4D:EE:91:AF:8A:DE:8B:BE:10:C8:CC:34:01:48:2F:1E:0F:91:F1:C5:3A:FB:75:9F:2B:51"
       ]
     }
   }
@@ -31,8 +31,7 @@ that is a different one, such as `tcioe.edu.np`), served as `application/json` w
 Add this to the allowed origins in the server's WebAuthn verification:
 
 ```
-android:apk-key-hash:G2HrtbPOYireoHTTyc-lvQkBsJXWFi5FaQpCj5rZAi8
+android:apk-key-hash:wP2R82FjTe6Rr4rei74QyMw0AUgvHg-R8cU6-3WfK1E
 ```
 
-Both values come from the current **debug** signing key. A release build has its own key, so send
-that key's values instead once there is one.
+Both values come from the app's release signing key.

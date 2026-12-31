@@ -72,6 +72,7 @@ class MainActivity : Activity() {
     private val savedPages by lazy { SavedPages(this) }
     private val appLock by lazy { AppLock(this) }
     private var firstStart = true
+    private lateinit var updater: Updater
     private var splash: View? = null
 
     private val themeScript by lazy { asset("theme.js") }
@@ -89,6 +90,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        updater = Updater(this)
 
         web = newWebView()
         web.addJavascriptInterface(ScrollReport(), "PortalApp")
@@ -131,6 +133,12 @@ class MainActivity : Activity() {
         if (savedInstanceState == null || web.restoreState(savedInstanceState) == null) {
             web.loadUrl(HOME)
         }
+        updater.check(asked = false)
+    }
+
+    override fun onDestroy() {
+        updater.close()
+        super.onDestroy()
     }
 
     override fun onStart() {
@@ -232,6 +240,8 @@ class MainActivity : Activity() {
         message.sendToTarget()
     }
 
+    private fun openAbout() = showAbout(this, darkPage, ::openOutside) { updater.check(asked = true) }
+
     private fun showNotices() {
         NoticeBoard(
             this,
@@ -306,7 +316,7 @@ class MainActivity : Activity() {
         fun toggleLock() = runOnUiThread { appLock.toggle() }
 
         @JavascriptInterface
-        fun about() = runOnUiThread { showAbout(this@MainActivity, darkPage, ::openOutside) }
+        fun about() = runOnUiThread { openAbout() }
 
         @JavascriptInterface
         fun reportProblem() = runOnUiThread { openOutside(Uri.parse(ISSUES)) }
@@ -447,7 +457,7 @@ class MainActivity : Activity() {
             addView(pages, LinearLayout.LayoutParams(-2, -2))
             val about = Button(this@MainActivity)
             about.text = "About"
-            about.setOnClickListener { showAbout(this@MainActivity, darkPage, ::openOutside) }
+            about.setOnClickListener { openAbout() }
             addView(about, LinearLayout.LayoutParams(-2, -2))
             visibility = View.GONE
         }

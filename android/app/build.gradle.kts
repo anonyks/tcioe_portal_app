@@ -1,8 +1,27 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
 }
 
+// The release key lives outside the repository. Without it, only debug builds can be made.
+val signing = Properties().apply {
+    val file = File(System.getProperty("user.home"), ".tcioe-portal/signing.properties")
+    if (file.exists()) file.inputStream().use { load(it) }
+}
+
 android {
+    signingConfigs {
+        if (signing.isNotEmpty()) create("release") {
+            storeFile = File(signing.getProperty("storeFile"))
+            storePassword = signing.getProperty("password")
+            keyAlias = signing.getProperty("alias")
+            keyPassword = signing.getProperty("password")
+        }
+    }
+    buildTypes {
+        getByName("release") { signingConfig = signingConfigs.findByName("release") }
+    }
     namespace = "com.anonyks.tcioeportal"
     compileSdk = 36
 
@@ -10,8 +29,8 @@ android {
         applicationId = "com.anonyks.tcioeportal"
         minSdk = 26
         targetSdk = 36
-        versionCode = 7
-        versionName = "1.4.1"
+        versionCode = 8
+        versionName = "1.5"
     }
 
     compileOptions {

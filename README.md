@@ -18,3 +18,11 @@ Open the `android` folder in Android Studio (Android 8 or later) and press Run.
 [Privacy policy](PRIVACY.md) · [Passkey request for campus IT](docs/passkey-request.md)
 
 Uses AndroidX (Apache 2.0) and Lucide icon shapes (ISC). Unofficial; not run by the campus.
+
+## Releasing a new version
+
+Raise `versionCode` and `versionName` in `android/app/build.gradle.kts`, commit and push, then run
+`scripts/release.sh`. Installed apps offer the new version the next time they check.
+
+Release builds are signed with a key kept in `~/.tcioe-portal/`, never in this repository. Back that
+folder up: without it, installed copies cannot be updated.

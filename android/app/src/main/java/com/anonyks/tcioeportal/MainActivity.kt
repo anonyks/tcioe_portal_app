@@ -332,7 +332,19 @@ class MainActivity : Activity() {
         fun savePage(path: String) = runOnUiThread { savedPages.save(web, path) }
 
         @JavascriptInterface
-        fun signedOut() = runOnUiThread { savedPages.clear() }
+        fun signedOut() = runOnUiThread {
+            savedPages.clear()
+            notices().edit().remove("course").apply()
+        }
+
+        /** The student's course, read from their account, so notices can be picked for them. */
+        @JavascriptInterface
+        fun course(): String = notices().getString("course", "") ?: ""
+
+        @JavascriptInterface
+        fun setCourse(code: String) = notices().edit().putString("course", code).apply()
+
+        private fun notices() = getSharedPreferences("notices", MODE_PRIVATE)
 
         @JavascriptInterface
         fun lockSupported(): Boolean = appLock.supported

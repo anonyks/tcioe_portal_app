@@ -9,7 +9,14 @@ import android.widget.FrameLayout
 
 /** A full-screen dialog showing one of the app's own HTML pages, with [bridge] as `name` in it. */
 @SuppressLint("SetJavaScriptEnabled")
-fun showAssetPage(activity: Activity, dark: Boolean, asset: String, name: String, bridge: (Dialog, WebView) -> Any): Dialog {
+fun showAssetPage(
+    activity: Activity,
+    dark: Boolean,
+    asset: String,
+    name: String,
+    address: String? = null,
+    bridge: (Dialog, WebView) -> Any,
+): Dialog {
     val dialog = Dialog(activity, android.R.style.Theme_DeviceDefault_DayNight)
     val page = WebView(activity)
     page.settings.javaScriptEnabled = true
@@ -25,6 +32,11 @@ fun showAssetPage(activity: Activity, dark: Boolean, asset: String, name: String
     dialog.show()
     dialog.window?.setLayout(-1, -1)
     darkIconsIfLight(dialog, dark)
-    page.loadUrl("file:///android_asset/$asset")
+    if (address == null) {
+        page.loadUrl("file:///android_asset/$asset")
+    } else {
+        val html = activity.assets.open(asset).bufferedReader().use { it.readText() }
+        page.loadDataWithBaseURL(address, html, "text/html", "utf-8", null)
+    }
     return dialog
 }

@@ -4,70 +4,241 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
-  :root { --bg:#fff; --card:#fff; --ink:#191c22; --soft:#6b7280; --line:#e5e7eb; --brand:#14161a }
-  .dark { --bg:#000; --card:#141518; --ink:#f3f4f6; --soft:#9ca3af; --line:#2a2e37; --brand:#f3f4f6 }
-  * { box-sizing:border-box; margin:0 }
-  body { background:var(--bg); color:var(--ink); font:15px/1.45 sans-serif }
-  header { position:sticky; top:0; display:flex; align-items:center; justify-content:space-between; height:56px; padding:0 14px 0 16px; background:var(--bg); border-bottom:1px solid var(--line) }
+  :root { --bg:#fff; --card:#fff; --ink:#14161a; --soft:#5f6673; --line:#e5e7eb }
+  .dark { --bg:#000; --card:#141518; --ink:#f3f4f6; --soft:#9ca3af; --line:#2a2e37 }
+  * { box-sizing:border-box; margin:0; -webkit-tap-highlight-color:transparent }
+  body { background:var(--bg); color:var(--ink); font:15px/1.45 sans-serif; padding-bottom:20px }
+  .top { position:sticky; top:0; z-index:2; background:var(--bg); border-bottom:1px solid var(--line); padding-bottom:10px }
+  header { display:flex; align-items:center; justify-content:space-between; height:56px; padding:0 14px 0 16px }
   h1 { font-size:18px }
-  button { font:600 14px sans-serif; color:var(--brand); background:none; border:1px solid var(--line); border-radius:18px; padding:8px 14px }
-  #state { padding:10px 16px 0; color:var(--soft); font-size:13px }
-  article { margin:10px 12px; padding:14px; background:var(--card); border:1px solid var(--line); border-radius:14px }
+  button { font:600 13px sans-serif; color:var(--ink); background:none; border:1px solid var(--line); border-radius:18px; padding:8px 14px; white-space:nowrap }
+  button.on { background:var(--ink); color:var(--bg); border-color:var(--ink) }
+  header button { width:36px; height:36px; padding:0; display:flex; align-items:center; justify-content:center }
+  input { display:block; width:calc(100% - 24px); margin:0 12px 8px; padding:10px 14px; font:14px sans-serif; color:var(--ink); background:var(--card); border:1px solid var(--line); border-radius:20px; outline:none }
+  .chips { display:flex; gap:8px; overflow-x:auto; padding:0 12px; scrollbar-width:none }
+  .chips::-webkit-scrollbar { display:none }
+  .chips + .chips { margin-top:8px }
+  .note { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 16px 0; color:var(--soft); font-size:13px }
+  .note button { padding:4px 11px; font-size:12px }
+  article, .ask { margin:10px 12px 0; padding:14px; background:var(--card); border:1px solid var(--line); border-radius:14px }
   h2 { font-size:15px; font-weight:600 }
   .meta { color:var(--soft); font-size:12px; margin-top:6px }
-  .actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px }
-  header button { width:36px; height:36px; padding:0; display:flex; align-items:center; justify-content:center; color:var(--ink); background:none; border:1px solid var(--line); border-radius:18px }
+  .tag { display:inline-block; margin-left:6px; padding:1px 8px; border:1px solid var(--line); border-radius:9px; font-size:11px }
+  .actions, .ask div { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px }
+  .more { display:block; margin:14px auto 0 }
+  [hidden] { display:none !important }
 </style>
 </head>
 <body>
-<header><h1>Notices</h1><button onclick="Board.close()" aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></header>
-<p id="state"></p>
+<div class="top">
+  <header><h1>Notices</h1><button onclick="Board.close()" aria-label="Close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></header>
+  <input id="search" type="search" placeholder="Search all notices">
+  <div class="chips" id="views"></div>
+  <div class="chips" id="kinds"></div>
+</div>
+<p class="note"><span id="state"></span><button id="change" hidden></button></p>
+<div class="ask" id="ask" hidden></div>
 <main id="list"></main>
+<button class="more" id="more" hidden>Show older notices</button>
 <script>
+// This page is given the college website's own address, so it can read the public notice list
+// the same way the website does. It loads nothing else from there.
+var API = '/api/v1/public/notice-mod/notices', STEP = 40;
 if (Board.dark()) document.documentElement.className = 'dark';
-var state = document.getElementById('state');
 
+var DEPARTMENTS = [
+  ['Electronics', 'Electronics & Computer', ['BCT', 'BEI', 'BEX']],
+  ['Civil', 'Civil', ['BCE']],
+  ['Architecture', 'Architecture', ['BAR']],
+  ['Automobile', 'Automobile & Mechanical', ['BAM', 'BME']],
+  ['Industrial', 'Industrial', ['BIE']],
+  ['Applied', 'Applied Science', []]
+];
+var COURSES = ['BCT', 'BEI', 'BCE', 'BAR', 'BME', 'BAM', 'BIE'];
+var CODES = /\b(BCT|BEI|BEX|BCE|BAR|BME|BAM|BIE)\b/g;
+
+var course = Board.course();
+var view = course ? 'mine' : 'all', kind = '', words = '';
+var items = [], offset = 0, total = 0, run = 0, departmentIds = {};
+
+function $(id) { return document.getElementById(id); }
 function element(tag, text, className) {
   var node = document.createElement(tag);
   if (text) node.textContent = text;
   if (className) node.className = className;
   return node;
 }
-function button(label, action) {
-  var node = element('button', label);
+function button(label, action, on) {
+  var node = element('button', label, on ? 'on' : '');
   node.onclick = action;
   return node;
 }
-function draw() {
-  var list = document.getElementById('list');
-  var text = Board.saved();
-  if (!text) return false;
-  list.textContent = '';
-  JSON.parse(text).items.forEach(function (item) {
-    var card = element('article');
-    card.appendChild(element('h2', item.title));
-    var date = item.publishedAt ? new Date(item.publishedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
-    card.appendChild(element('p', [date, item.section || item.category].filter(Boolean).join(' · '), 'meta'));
-    var actions = element('div', '', 'actions');
-    (item.files || []).forEach(function (file, index) {
-      var label = item.files.length > 1 ? 'Attachment ' + (index + 1) : 'Attachment';
-      actions.appendChild(button(label, function () { Board.file(file.url); }));
-    });
-    if (item.url) {
-      actions.appendChild(button('Read online', function () { Board.page(item.url); }));
-      actions.appendChild(button('Open in browser', function () { Board.browser(item.url); }));
-    }
-    card.appendChild(actions);
-    list.appendChild(card);
+function myDepartment() {
+  return DEPARTMENTS.filter(function (d) { return d[2].indexOf(course) >= 0; })[0];
+}
+function shortName(name) {
+  var found = DEPARTMENTS.filter(function (d) { return name.indexOf(d[0]) >= 0; })[0];
+  return found ? found[1] : name;
+}
+function from(item, department) {
+  return !!item.department && item.department.name.indexOf(department[0]) >= 0;
+}
+// "For you": campus-wide notices, and your department's unless they name only other courses.
+function forMe(item) {
+  if (!item.department) return true;
+  var mine = myDepartment();
+  if (!mine || !from(item, mine)) return false;
+  var named = item.title.match(CODES);
+  return !named || named.indexOf(course) >= 0 || (course === 'BEI' && named.indexOf('BEX') >= 0);
+}
+function wanted(item) {
+  if (kind && (!item.category || item.category.name !== kind)) return false;
+  if (words && item.title.toLowerCase().indexOf(words.toLowerCase()) < 0) return false;
+  if (view === 'all') return true;
+  if (view === 'mine') return forMe(item);
+  if (view === 'campus') return !item.department;
+  var department = DEPARTMENTS.filter(function (d) { return d[0] === view; })[0];
+  return from(item, department);
+}
+
+function get(path) {
+  return fetch(API + path).then(function (response) {
+    if (!response.ok) throw new Error(response.status);
+    return response.json();
   });
-  return true;
 }
-function refreshed(ok) {
-  draw();
-  state.textContent = ok ? '' : (Board.saved() ? 'Offline. Showing the last saved notices.' : "Couldn't load notices. Check your connection.");
+function page(extra, start) {
+  return get('?ordering=-published_at&limit=' + STEP + '&offset=' + start + extra);
 }
-state.textContent = draw() ? 'Checking for new notices…' : 'Loading…';
-Board.load();
+function merge(list) {
+  var seen = {};
+  items = items.concat(list).filter(function (item) {
+    if (seen[item.uuid] || !(item.isApprovedByCampus || item.isApprovedByDepartment)) return false;
+    return (seen[item.uuid] = true);
+  }).sort(function (a, b) { return String(b.publishedAt).localeCompare(String(a.publishedAt)); });
+}
+
+// Department notices are rare among the campus ones, so they are asked for by department too.
+function departmentQuery() {
+  var department = view === 'mine' ? myDepartment() : DEPARTMENTS.filter(function (d) { return d[0] === view; })[0];
+  if (!department) return Promise.resolve('');
+  var found = departmentIds[department[0]];
+  if (found) return Promise.resolve('&department=' + found);
+  return get('/departments').then(function (reply) {
+    DEPARTMENTS.forEach(function (d) {
+      var match = reply.results.filter(function (r) { return r.name.indexOf(d[0]) >= 0; })[0];
+      if (match) departmentIds[d[0]] = match.uuid;
+    });
+    return departmentIds[department[0]] ? '&department=' + departmentIds[department[0]] : '';
+  });
+}
+
+function load(older) {
+  var mine = ++run;
+  if (!older) offset = 0;
+  $('more').hidden = true;
+  $('state').textContent = older || items.length ? 'Loading…' : 'Checking for new notices…';
+  var search = words ? '&search=' + encodeURIComponent(words) : '';
+  departmentQuery().then(function (department) {
+    // A department's own view reads only that department; "For you" reads both.
+    var main = view !== 'mine' && view !== 'all' && view !== 'campus' ? department : '';
+    var asks = [page(search + main, offset)];
+    if (view === 'mine' && department) asks.push(page(search + department, offset));
+    return Promise.all(asks);
+  }).then(function (replies) {
+    if (mine !== run) return;
+    if (!older) items = [];
+    replies.forEach(function (reply) { merge(reply.results); });
+    total = Math.max.apply(null, replies.map(function (reply) { return reply.count; }));
+    offset += STEP;
+    if (!words && (view === 'mine' || view === 'all') && !older) Board.save(JSON.stringify({ items: items }));
+    draw('');
+  }).catch(function () {
+    if (mine !== run) return;
+    draw(items.length ? "Couldn't reach the college. Showing saved notices." : "Couldn't load notices. Check your connection.");
+  });
+}
+
+function card(item) {
+  var node = element('article');
+  node.appendChild(element('h2', item.title));
+  var date = item.publishedAt ? new Date(item.publishedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+  var meta = element('p', [date, item.category && item.category.name].filter(Boolean).join(' · '), 'meta');
+  if (item.department) meta.appendChild(element('span', shortName(item.department.name), 'tag'));
+  node.appendChild(meta);
+  var actions = element('div', '', 'actions');
+  var files = item.medias || [];
+  files.forEach(function (media, index) {
+    actions.appendChild(button(files.length > 1 ? 'Attachment ' + (index + 1) : 'Attachment', function () { Board.file(media.file); }));
+  });
+  var address = 'https://tcioe.edu.np/notices/' + encodeURIComponent(item.slug);
+  actions.appendChild(button('Read online', function () { Board.page(address); }));
+  actions.appendChild(button('Open in browser', function () { Board.browser(address); }));
+  node.appendChild(actions);
+  return node;
+}
+
+function draw(problem) {
+  var list = $('list'), shown = items.filter(wanted);
+  list.textContent = '';
+  shown.forEach(function (item) { list.appendChild(card(item)); });
+  var about = view === 'mine' ? 'Campus notices and ' + course + ' notices' : '';
+  $('state').textContent = problem || (shown.length ? about : 'Nothing here yet.');
+  $('more').hidden = !!problem || offset >= total;
+}
+
+function chips() {
+  var views = $('views'), list = [['all', 'All'], ['campus', 'Campus-wide']];
+  if (course) list.unshift(['mine', 'For you']);
+  var mine = myDepartment();
+  DEPARTMENTS.slice().sort(function (a) { return a === mine ? -1 : 0; }).forEach(function (d) { list.push([d[0], d[1]]); });
+  views.textContent = '';
+  list.forEach(function (entry) {
+    views.appendChild(button(entry[1], function () { view = entry[0]; items = []; chips(); draw(''); load(); }, view === entry[0]));
+  });
+  var kinds = $('kinds');
+  kinds.textContent = '';
+  ['', 'Examination', 'Administration', 'Admission', 'Scholarship', 'Event', 'General'].forEach(function (name) {
+    kinds.appendChild(button(name || 'Every type', function () { kind = name; chips(); draw(''); }, kind === name));
+  });
+  $('change').hidden = false;
+  $('change').textContent = course ? course + ' · change' : 'Set my course';
+}
+
+function ask(open) {
+  var box = $('ask');
+  box.hidden = !open;
+  box.textContent = '';
+  if (!open) return;
+  box.appendChild(element('h2', 'Which course are you in?'));
+  box.appendChild(element('p', 'Used to pick the notices meant for you. It stays on this phone.', 'meta'));
+  var row = box.appendChild(element('div'));
+  COURSES.forEach(function (name) {
+    row.appendChild(button(name, function () {
+      course = name;
+      Board.setCourse(name);
+      view = 'mine';
+      items = [];
+      ask(false);
+      chips();
+      load();
+    }, course === name));
+  });
+}
+$('change').onclick = function () { ask($('ask').hidden); };
+$('more').onclick = function () { load(true); };
+var typing;
+$('search').oninput = function () {
+  clearTimeout(typing);
+  typing = setTimeout(function () { words = $('search').value.trim(); items = []; load(); }, 400);
+};
+
+try { items = JSON.parse(Board.saved()).items || []; } catch (e) { items = []; }
+items = items.filter(function (item) { return item.uuid; });
+chips();
+draw('');
+if (!course) ask(true);
+load();
 </script>
 </body>
 </html>

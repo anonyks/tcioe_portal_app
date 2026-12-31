@@ -489,6 +489,18 @@
     window.next.router.push(href);
   }, true);
 
+  // Reads the course from the account page once, for picking notices. It stays on the phone.
+  var askedCourse = false;
+  function learnCourse() {
+    if (askedCourse || location.pathname.indexOf('/login') === 0 || PortalApp.course()) return;
+    askedCourse = true;
+    fetch('/account', { credentials: 'same-origin' }).then(function (reply) { return reply.text(); }).then(function (html) {
+      var text = new DOMParser().parseFromString(html, 'text/html').body.textContent;
+      var found = /Program\W{0,6}(BCT|BEI|BCE|BAR|BME|BAM|BIE)/.exec(text);
+      if (found) PortalApp.setCourse(found[1]);
+    }).catch(function () {});
+  }
+
   // Controls added inside the portal's own layout wait until the portal has finished starting.
   function place() {
     if (document.readyState !== 'complete') return;
@@ -512,6 +524,7 @@
     safely(readColor);
     if (document.readyState === 'complete') safely(followPhoneTheme);
     place();
+    safely(learnCourse);
     if (location.pathname.indexOf('/login') === 0) PortalApp.signedOut();
   }
   document.documentElement.appendChild(bar);

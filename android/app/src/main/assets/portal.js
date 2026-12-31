@@ -116,7 +116,7 @@
     '.tcioe-alerts{position:fixed;top:56px;right:10px;width:min(350px,calc(100vw - 20px));max-height:70vh;overflow:auto;z-index:2147483000;padding:10px;border:1px solid rgba(128,128,128,.3);border-radius:18px}',
     // Bug and mode buttons change places.
     'html.tcioe-swap .bug-fab,html.tcioe-swap [aria-label="Switch to dark mode"]:not(.tcioe-mode),html.tcioe-swap [aria-label="Switch to light mode"]:not(.tcioe-mode){display:none!important}',
-    '.tcioe-actions{position:fixed;top:12px;right:10px;z-index:30;display:flex;gap:2px}',
+    '.tcioe-actions{position:fixed;top:12px;right:10px;z-index:31;display:flex;gap:2px}',
     '.tcioe-actions button{width:36px;height:36px;display:flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:18px;background:none;color:#6b7280}',
     'html.tcioe-dark .tcioe-actions button{color:#9ca3af}',
     '.tcioe-actions svg{width:20px;height:20px}',

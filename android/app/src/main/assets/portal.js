@@ -128,6 +128,7 @@
     '@media (scripting: none){.tcioe-mode{display:none!important}}',
     'h1[data-tcioe-hello]{position:relative;visibility:hidden}',
     'h1[data-tcioe-hello]::after{content:attr(data-tcioe-hello);visibility:visible;position:absolute;left:0;right:0;top:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.tcioe-actions button,.tcioe-mode,[aria-label="Reminder"]{transition:color .2s,border-color .2s,background-color .2s,transform .15s}',
     // The reminder clock: unlit when off, lit green when on.
     '[aria-label="Reminder"][aria-pressed]{cursor:pointer;border:2.5px solid rgba(128,128,128,.22)!important;background:transparent!important;color:rgba(128,128,128,.6)!important}',
     '[aria-label="Reminder"][aria-pressed="true"]{border-color:#16a34a!important;color:#22c55e!important;background:rgba(22,163,74,.2)!important;filter:none!important}',
@@ -137,6 +138,19 @@
   ].join('');
   // Kept outside <body>, so adding them early cannot disturb the portal while it starts.
   document.documentElement.appendChild(style);
+
+  // One way to move things, shared with the to-do list. Only opacity and position change, so
+  // it stays smooth, and nothing moves when the phone asks for reduced motion.
+  var still = matchMedia('(prefers-reduced-motion: reduce)');
+  window.tcioeMove = function (node, frames, ms, done) {
+    if (!node || !node.animate || still.matches) { if (done) done(); return null; }
+    var run = node.animate(frames, { duration: ms, easing: 'cubic-bezier(.2,.8,.2,1)', fill: done ? 'forwards' : 'none' });
+    if (done) run.onfinish = function () { done(); run.cancel(); };
+    return run;
+  };
+  var SINK = [{ transform: 'none' }, { transform: 'translateY(100%)' }];
+  var FADE = [{ opacity: 1 }, { opacity: 0 }];
+  var SHRINK = [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-8px) scale(.96)' }];
 
   function live(selector) {
     return [].filter.call(document.querySelectorAll(selector), function (node) { return !node.closest('.tcioe-copy'); });
@@ -164,10 +178,22 @@
   function lastAlerts() {
     try { return JSON.parse(localStorage.getItem(ALERTS)); } catch (bad) { return null; }
   }
+  var closing = [];
+  function stopClosing() {
+    closing.forEach(function (run) { run.cancel(); });
+    closing = [];
+  }
   function closeNotes() {
     var wasOpen = document.documentElement.classList.contains('tcioe-notes');
-    savedAlerts.remove();
-    document.documentElement.classList.remove('tcioe-notes');
+    if (wasOpen && !closing.length) {
+      var panel = savedAlerts.isConnected ? savedAlerts : document.getElementById('portal-activity-rail');
+      var end = function () {
+        savedAlerts.remove();
+        document.documentElement.classList.remove('tcioe-notes');
+        closing = [];
+      };
+      closing = [window.tcioeMove(scrim, FADE, 160), window.tcioeMove(panel, SHRINK, 160, end)].filter(Boolean);
+    }
     return wasOpen;
   }
   // The back gesture closes whatever is open on top of the page before leaving it.
@@ -198,6 +224,7 @@
   scrim.onclick = closeNotes;
 
   function openNotes() {
+    stopClosing();
     var rail = document.getElementById('portal-activity-rail');
     if (!rail || !rail.querySelector('li')) {
       var last = lastAlerts();
@@ -261,7 +288,15 @@
   mode.type = 'button';
   mode.className = 'tcioe-mode';
   function modeSwitch() { return document.querySelector('[aria-label="Switch to dark mode"]:not(.tcioe-mode),[aria-label="Switch to light mode"]:not(.tcioe-mode)'); }
-  mode.onclick = function () { var theme = modeSwitch(); if (theme) theme.click(); };
+  mode.onclick = function () {
+    var theme = modeSwitch();
+    if (!theme) return;
+    if (!document.startViewTransition || still.matches) return theme.click();
+    document.startViewTransition(function () {
+      theme.click();
+      return new Promise(function (done) { setTimeout(done, 90); });
+    });
+  };
   function placeButtons() {
     var path = location.pathname;
     var theme = modeSwitch();
@@ -534,12 +569,18 @@
 
   var sheet = document.createElement('div');
   sheet.className = 'tcioe-sheet';
+  var sinking = [];
   function closeSheet() {
     var wasOpen = document.documentElement.classList.contains('tcioe-editing');
-    document.documentElement.classList.remove('tcioe-editing');
+    if (wasOpen && !sinking.length) {
+      var end = function () { document.documentElement.classList.remove('tcioe-editing'); sinking = []; };
+      sinking = [window.tcioeMove(sheet, FADE, 190), window.tcioeMove(sheet.firstChild, SINK, 190, end)].filter(Boolean);
+    }
     return wasOpen;
   }
   function openSheet() {
+    sinking.forEach(function (run) { run.cancel(); });
+    sinking = [];
     var hidden = hiddenParts(), group = '';
     sheet.innerHTML = '<div><header><span>Edit Home</span><button type="button" aria-label="Close">' + icon('<path d="M18 6 6 18M6 6l12 12"/>') + '</button></header></div>';
     var body = sheet.firstChild;
@@ -765,7 +806,12 @@
   function moved() {
     if (location.pathname === lastPath) return;
     lastPath = location.pathname;
-    requestAnimationFrame(update);
+    requestAnimationFrame(function () {
+      update();
+      [].forEach.call(document.querySelectorAll('main > div:not(.sticky)'), function (page) {
+        window.tcioeMove(page, [{ opacity: .35, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], 240);
+      });
+    });
   }
   ['pushState', 'replaceState'].forEach(function (name) {
     var original = history[name];

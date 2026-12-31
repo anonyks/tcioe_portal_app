@@ -46,7 +46,7 @@ class Startup(private val activity: Activity) {
     fun hide() {
         val view = cover ?: return
         cover = null
-        (view.parent as? ViewGroup)?.removeView(view)
+        view.animate().alpha(0f).setDuration(180).withEndAction { (view.parent as? ViewGroup)?.removeView(view) }
     }
 
     /** Signed out: nothing of the student's may be shown again. */

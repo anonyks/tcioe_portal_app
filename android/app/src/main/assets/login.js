@@ -109,6 +109,13 @@
     if (document.readyState !== 'complete') return;
     if (top.parentNode !== document.body) document.body.appendChild(top);
     if (front) return;
+    // The portal's words when Android will not give this app the passkey, which it will not
+    // until the college lists the app (docs/passkey-request.md).
+    [].forEach.call(document.querySelectorAll('main p, main div, main span'), function (node) {
+      if (!node.children.length && node.textContent.trim() === 'Your device did not return a passkey.') {
+        node.textContent = 'No passkey came back. Until the college approves this app, enter your code below.';
+      }
+    });
     // The welcome belongs to the first step only.
     if (location.pathname !== '/login') {
       gets.remove();

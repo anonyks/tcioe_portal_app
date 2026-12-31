@@ -129,6 +129,10 @@
     'h1[data-tcioe-hello]{position:relative;visibility:hidden}',
     'h1[data-tcioe-hello]::after{content:attr(data-tcioe-hello);visibility:visible;position:absolute;left:0;right:0;top:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '.tcioe-actions button,.tcioe-mode,[aria-label="Reminder"]{transition:color .2s,border-color .2s,background-color .2s,transform .15s}',
+    // No scrollbar taking its own strip: a long page and a short one are then the same width, so
+    // nothing stretches on the way from one to the other.
+    'html.tcioe-phone main,html.tcioe-phone .tcioe-copy{scrollbar-width:none!important}',
+    'html.tcioe-phone main::-webkit-scrollbar,html.tcioe-phone .tcioe-copy::-webkit-scrollbar{display:none}',
     // The reminder clock: unlit when off, lit green when on.
     '[aria-label="Reminder"][aria-pressed]{cursor:pointer;border:2.5px solid rgba(128,128,128,.22)!important;background:transparent!important;color:rgba(128,128,128,.6)!important}',
     '[aria-label="Reminder"][aria-pressed="true"]{border-color:#16a34a!important;color:#22c55e!important;background:rgba(22,163,74,.2)!important;filter:none!important}',
@@ -809,7 +813,7 @@
     requestAnimationFrame(function () {
       update();
       [].forEach.call(document.querySelectorAll('main > div:not(.sticky)'), function (page) {
-        window.tcioeMove(page, [{ opacity: .35, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], 240);
+        window.tcioeMove(page, [{ opacity: .6 }, { opacity: 1 }], 130);
       });
     });
   }

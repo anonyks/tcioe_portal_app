@@ -26,6 +26,10 @@
   .tag { display:inline-block; margin-left:6px; padding:1px 8px; border:1px solid var(--line); border-radius:9px; font-size:11px }
   .actions, .ask div { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px }
   .more { display:block; margin:14px auto 0 }
+  .line { position:relative; height:2px; overflow:hidden }
+  .line[hidden] { display:none }
+  .line::after { content:""; position:absolute; top:0; bottom:0; width:30%; background:linear-gradient(90deg,transparent,currentColor,transparent); animation:slide 1.1s ease-in-out infinite }
+  @keyframes slide { from { left:-30% } to { left:100% } }
   button.globe { min-width:35px; padding:0 9px; gap:4px; display:flex; align-items:center; justify-content:center }
   [hidden] { display:none !important }
 </style>
@@ -39,6 +43,7 @@
 </div>
 <p class="note"><span id="state"></span><button id="change" hidden></button></p>
 <div class="ask" id="ask" hidden></div>
+<div class="line" id="line" role="progressbar" aria-label="Loading" hidden></div>
 <main id="list"></main>
 <button class="more" id="more" hidden>Show older notices</button>
 <script>
@@ -145,7 +150,7 @@ function load(older) {
   var mine = ++run;
   if (!older) { offset = 0; cap = STEP; }
   $('more').hidden = true;
-  $('state').textContent = older || items.length ? 'Loading…' : 'Checking for new notices…';
+  $('line').hidden = false;
   var search = words ? '&search=' + encodeURIComponent(words) : '';
   departmentQuery().then(function (department) {
     // A department's own view reads only that department; "For you" reads both.
@@ -160,9 +165,11 @@ function load(older) {
     total = Math.max.apply(null, replies.map(function (reply) { return reply.count; }));
     offset += STEP;
     if (!words && (view === 'mine' || view === 'all') && !older) Board.save(JSON.stringify({ items: items }));
+    $('line').hidden = true;
     draw('');
   }).catch(function () {
     if (mine !== run) return;
+    $('line').hidden = true;
     draw(items.length ? "Couldn't reach the college. Showing saved notices." : "Couldn't load notices. Check your connection.");
   });
 }
@@ -194,7 +201,7 @@ function draw(problem) {
   list.textContent = '';
   shown.slice(0, cap).forEach(function (item) { list.appendChild(card(item)); });
   var about = view === 'mine' ? 'Campus notices and ' + course + ' notices' : '';
-  $('state').textContent = problem || (shown.length ? about : 'Nothing here yet.');
+  $('state').textContent = problem || (shown.length ? about : $('line').hidden ? 'Nothing here yet.' : '');
   $('more').hidden = !!problem || (shown.length <= cap && offset >= total);
 }
 

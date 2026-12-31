@@ -129,6 +129,7 @@
   }
   // The back gesture closes whatever is open on top of the page before leaving it.
   window.tcioeBack = function () {
+    if (window.tcioeTodoBack && window.tcioeTodoBack()) return true;
     if (closeSheet() || closeNotes()) return true;
     var menu = document.querySelector('[aria-label="Close navigation"]');
     if (menu && menu.getBoundingClientRect().x >= 0) { menu.click(); return true; }
@@ -296,6 +297,11 @@
     }
   }
 
+  document.addEventListener('click', function (event) {
+    var button = event.target.closest('aside button, aside a');
+    if (button && button.textContent.trim() === 'Log out') PortalApp.logOut();
+  }, true);
+
   var aboutSwitch = document.createElement('button');
   aboutSwitch.type = 'button';
   aboutSwitch.innerHTML = icon('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/>') + '<span>About this app</span>';
@@ -338,6 +344,7 @@
     ['wifi', 'WiFi this month', 'Summary'],
     ['loans', 'Library loans', 'Summary'],
     ['upnext', 'Up next', 'Schedule'],
+    ['todo', 'To-do', 'Schedule'],
     ['g-gpa', 'GPA by semester', 'Graphs'],
     ['g-grades', 'Grade distribution', 'Graphs'],
     ['g-load', 'Weekly class load', 'Graphs'],
@@ -387,6 +394,8 @@
         anyStat = anyStat || visible;
       } else if (part[2] === 'Shortcuts') {
         node = part[0] === 'projects' ? buttons.projects : buttons.routine;
+      } else if (part[0] === 'todo') {
+        node = document.querySelector('main .tcioe-todo');
       } else if (part[0] === 'upnext') {
         title = heading('main section h2', part[1]);
         node = title && title.closest('section');

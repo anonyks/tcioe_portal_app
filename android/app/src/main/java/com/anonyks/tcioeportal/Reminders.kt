@@ -126,7 +126,15 @@ object Reminders {
 /** The timer going off, and the moments after which timers must be set again. */
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != "remind") return Reminders.schedule(context)
+        when (intent.action) {
+            "remind" -> Unit
+            "todo" -> return Todos.ring(context)
+            "todo-done" -> return Todos.done(context, intent.getLongExtra("id", 0))
+            else -> {
+                Reminders.schedule(context)
+                return Todos.schedule(context)
+            }
+        }
         val start = intent.getLongExtra("start", 0)
         Reminders.show(context, start)
         Reminders.schedule(context, maxOf(start, System.currentTimeMillis()))

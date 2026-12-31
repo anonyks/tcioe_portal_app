@@ -52,8 +52,9 @@ import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 
 private const val HOME = "https://portal.tcioe.edu.np/dashboard"
-private const val CACHE_LIMIT = 8L * 1024 * 1024
+private const val CACHE_LIMIT = 24L * 1024 * 1024
 private const val ASK_NOTIFY = 7
+private const val ASK_TODO = 8
 private const val FRONT = "https://portal.tcioe.edu.np/"
 private const val PICK_FILE = 1
 
@@ -94,7 +95,7 @@ class MainActivity : Activity() {
     private var toFront = false
 
     private val themeScript by lazy { if (Repair.plain(this)) "" else asset("theme.js") }
-    private val pageScript by lazy { if (Repair.plain(this)) PLAIN_FIXES else themeScript + asset("portal.js") + asset("login.js") }
+    private val pageScript by lazy { if (Repair.plain(this)) PLAIN_FIXES else themeScript + asset("portal.js") + asset("login.js") + asset("todo.js") }
 
     private fun asset(name: String) = assets.open(name).bufferedReader().use { it.readText() }
 
@@ -381,7 +382,6 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun signedOut() = runOnUiThread {
             savedPages.clear()
-            Reminders.clear(this@MainActivity)
             notices().edit().remove("course").apply()
         }
 
@@ -437,6 +437,25 @@ class MainActivity : Activity() {
         /** The weekly classes as the Routine page lists them. */
         @JavascriptInterface
         fun routine(json: String) = Reminders.routine(this@MainActivity, json)
+
+        @JavascriptInterface
+        fun todos(): String = Todos.list(this@MainActivity)
+
+        @JavascriptInterface
+        fun saveTodos(json: String) = Todos.save(this@MainActivity, json)
+
+        /** A task was given a reminder, which needs permission to be shown. */
+        @JavascriptInterface
+        fun askNotify() = runOnUiThread {
+            if (Build.VERSION.SDK_INT >= 33 &&
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            ) {
+                requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), ASK_TODO)
+            }
+        }
+
+        @JavascriptInterface
+        fun logOut() = runOnUiThread { Reminders.clear(this@MainActivity) }
 
         @JavascriptInterface
         fun reportProblem() = runOnUiThread { openOutside(Uri.parse(ISSUES)) }

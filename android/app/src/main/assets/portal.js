@@ -126,6 +126,8 @@
     '.tcioe-mode svg{width:20px;height:20px}',
     'html.tcioe-notes .tcioe-mode,html.tcioe-editing .tcioe-mode,html.tcioe-front .tcioe-mode{display:none!important}',
     '@media (scripting: none){.tcioe-mode{display:none!important}}',
+    'h1[data-tcioe-hello]{position:relative;visibility:hidden}',
+    'h1[data-tcioe-hello]::after{content:attr(data-tcioe-hello);visibility:visible;position:absolute;left:0;right:0;top:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     // The reminder clock: unlit when off, lit green when on.
     '[aria-label="Reminder"][aria-pressed]{cursor:pointer;border:2.5px solid rgba(128,128,128,.22)!important;background:transparent!important;color:rgba(128,128,128,.6)!important}',
     '[aria-label="Reminder"][aria-pressed="true"]{border-color:#16a34a!important;color:#22c55e!important;background:rgba(22,163,74,.2)!important;filter:none!important}',
@@ -278,21 +280,23 @@
 
   // The name in the greeting can be changed, on this phone only; the portal is not told.
   var NAME = 'tcioe.copy:name';
+  // Drawn over the portal's own greeting rather than written into it, so whatever the portal
+  // redraws while loading cannot put the old name back.
   function greeting() {
     var title = live('main h1')[0];
-    var text = title && ready(title) && title.firstChild;
-    var parts = text && text.nodeType === 3 && /^(Good \w+, )(.*)$/.exec(text.nodeValue);
-    if (!parts) return null;
-    if (text.tcioeShown !== text.nodeValue) text.tcioeName = parts[2];
-    return { text: text, hello: parts[1], portal: text.tcioeName };
+    var parts = title && /^(Good \w+, )(.*)$/.exec(title.textContent);
+    return parts ? { title: title, hello: parts[1], portal: parts[2] } : null;
   }
   function applyName() {
     var found = location.pathname === '/dashboard' && greeting();
     if (!found) return;
-    var value = found.hello + (localStorage.getItem(NAME) || found.portal);
-    if (found.text.nodeValue !== value) found.text.nodeValue = value;
-    found.text.tcioeShown = value;
+    var name = localStorage.getItem(NAME);
+    var value = name ? found.hello + name : null;
+    if (found.title.getAttribute('data-tcioe-hello') === value) return;
+    if (value) found.title.setAttribute('data-tcioe-hello', value);
+    else found.title.removeAttribute('data-tcioe-hello');
   }
+  new MutationObserver(applyName).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
 
   // The clock on "Up next" turns the 10 minute reminder on and off.
   function upNextClock() {

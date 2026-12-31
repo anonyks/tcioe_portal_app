@@ -28,6 +28,18 @@
     'html.tcioe-dark button:has(>svg.lucide-bug){color:#111!important}',
     // Saved copies of pages run no scripts, so the app's buttons would be dead there.
     '@media (scripting: none){.tcioe-bar,.tcioe-close{display:none!important}}',
+    // Tighter spacing on a phone, so a screen holds more. Sizes are in rem, so this scales them.
+    'html.tcioe-phone{font-size:14px}',
+    'html.tcioe-phone main>.flex-1{padding:14px 14px 20px!important}',
+    'html.tcioe-phone main h1{font-size:22px!important;line-height:1.2}',
+    'html.tcioe-phone main .mb-8{margin-bottom:14px}',
+    'html.tcioe-phone main .mt-10,html.tcioe-phone main .mt-8{margin-top:18px}',
+    // Home: four figures in a two by two grid, and shorter graphs.
+    'html.tcioe-phone main .grid.border-y{grid-template-columns:1fr 1fr!important;gap:14px 10px;padding:14px 0}',
+    'html.tcioe-phone main .grid.border-y>div{gap:9px}',
+    'html.tcioe-phone main .grid.border-y .chip{width:36px!important;height:36px!important}',
+    'html.tcioe-phone section.viz{padding:13px}',
+    'html.tcioe-phone section.viz .relative>div.flex[style*="px"]{height:104px!important}',
     '.tcioe-dot{position:absolute;top:6px;left:54%;min-width:16px;height:16px;border-radius:8px;background:#e5484d;color:#fff;font:700 10px/16px sans-serif;text-align:center}',
     'html.tcioe-phone .tcioe-bar{display:flex}',
     'html.tcioe-phone .h-dvh{height:calc(100dvh - 62px)!important}',
@@ -155,20 +167,30 @@
     var logOut = [].slice.call(document.querySelectorAll('aside button, aside a')).filter(function (node) {
       return node !== lockSwitch && node.textContent.trim() === 'Log out';
     })[0];
-    if (!logOut || !PortalApp.lockSupported()) return;
-    if (lockSwitch.nextSibling !== logOut) {
+    if (!logOut) return;
+    var helpRow = [].slice.call(document.querySelectorAll('aside a')).filter(function (node) {
+      return /^Help/.test(node.textContent.trim());
+    })[0];
+    if (aboutSwitch.nextSibling !== logOut) {
+      aboutSwitch.className = (helpRow || logOut).className;
+      logOut.parentNode.insertBefore(aboutSwitch, logOut);
+    }
+    if (!PortalApp.lockSupported()) return;
+    if (lockSwitch.nextSibling !== aboutSwitch) {
       // Styled like the neutral rows, not like the red "Log out".
-      var help = [].slice.call(document.querySelectorAll('aside a')).filter(function (node) {
-        return /^Help/.test(node.textContent.trim());
-      })[0];
-      lockSwitch.className = (help || logOut).className;
-      logOut.parentNode.insertBefore(lockSwitch, logOut);
+      lockSwitch.className = (helpRow || logOut).className;
+      logOut.parentNode.insertBefore(lockSwitch, aboutSwitch);
     }
     var label = 'Fingerprint lock: ' + (PortalApp.lockOn() ? 'on' : 'off');
     if (lockSwitch.textContent !== label) {
       lockSwitch.innerHTML = icon('<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>') + '<span>' + label + '</span>';
     }
   }
+
+  var aboutSwitch = document.createElement('button');
+  aboutSwitch.type = 'button';
+  aboutSwitch.innerHTML = icon('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/>') + '<span>About this app</span>';
+  aboutSwitch.onclick = function () { PortalApp.about(); };
 
   // The portal swaps pages without reloading, so keep checking what belongs on screen.
   function update() {

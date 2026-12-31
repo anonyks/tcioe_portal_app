@@ -42,6 +42,8 @@ import android.widget.TextView
 import android.widget.Toast
 import android.window.OnBackInvokedDispatcher
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+import androidx.webkit.WebSettingsCompat
+import androidx.webkit.WebViewFeature
 
 private const val HOME = "https://portal.tcioe.edu.np/dashboard"
 private const val PICK_FILE = 1
@@ -150,6 +152,13 @@ class MainActivity : Activity() {
         settings.setSupportMultipleWindows(true)
         settings.builtInZoomControls = true
         settings.displayZoomControls = false
+        // Lets the portal's passkey sign-in use this phone, once the college lists this app
+        // on its server (see docs/passkey-request.md). Until then passkeys fail as before.
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_AUTHENTICATION)) {
+            WebSettingsCompat.setWebAuthenticationSupport(
+                settings, WebSettingsCompat.WEB_AUTHENTICATION_SUPPORT_FOR_APP
+            )
+        }
         webViewClient = client
         webChromeClient = chrome
         setDownloadListener { url, userAgent, disposition, type, _ ->
@@ -278,6 +287,9 @@ class MainActivity : Activity() {
         fun toggleLock() = runOnUiThread { appLock.toggle() }
 
         @JavascriptInterface
+        fun about() = runOnUiThread { showAbout(this@MainActivity, darkPage, ::openOutside) }
+
+        @JavascriptInterface
         fun colors(red: Int, green: Int, blue: Int) = runOnUiThread { paintSystemBars(Color.rgb(red, green, blue)) }
     }
 
@@ -402,6 +414,10 @@ class MainActivity : Activity() {
             pages.text = "Saved pages"
             pages.setOnClickListener { savedPages.choose() }
             addView(pages, LinearLayout.LayoutParams(-2, -2))
+            val about = Button(this@MainActivity)
+            about.text = "About"
+            about.setOnClickListener { showAbout(this@MainActivity, darkPage, ::openOutside) }
+            addView(about, LinearLayout.LayoutParams(-2, -2))
             visibility = View.GONE
         }
     }

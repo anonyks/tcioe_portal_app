@@ -3,15 +3,9 @@ package com.anonyks.tcioeportal
 import android.app.Activity
 import android.app.Dialog
 import android.content.Context
-import android.graphics.Color
-import android.os.Build
 import android.util.Log
-import android.view.Window
-import android.view.WindowInsets
-import android.view.WindowInsetsController
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
-import android.widget.FrameLayout
 import java.net.HttpURLConnection
 import java.net.URL
 import org.json.JSONObject
@@ -29,33 +23,14 @@ class NoticeBoard(
     private val openFile: (String) -> Unit,
 ) {
     private val saved = activity.getSharedPreferences("notices", Context.MODE_PRIVATE)
-    private val dialog = Dialog(activity, android.R.style.Theme_DeviceDefault_DayNight)
-    private val page = WebView(activity)
+    private lateinit var dialog: Dialog
+    private lateinit var page: WebView
 
     fun show() {
-        page.settings.javaScriptEnabled = true
-        page.addJavascriptInterface(Bridge(), "Board")
-        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
-        // The dialog draws under the system bars on newer Android, so leave room for them.
-        val frame = FrameLayout(activity)
-        frame.setBackgroundColor(Color.parseColor(if (dark) "#0f1115" else "#f4f5f7"))
-        frame.addView(page, FrameLayout.LayoutParams(-1, -1))
-        frame.setOnApplyWindowInsetsListener { view, insets ->
-            if (Build.VERSION.SDK_INT >= 30) {
-                val bars = insets.getInsets(WindowInsets.Type.systemBars())
-                view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-            }
-            insets
+        dialog = showAssetPage(activity, dark, "notices.html", "Board") { _, view ->
+            page = view
+            Bridge()
         }
-        dialog.setContentView(frame)
-        dialog.setOnDismissListener { page.destroy() }
-        dialog.show()
-        dialog.window?.setLayout(-1, -1)
-        if (!dark && Build.VERSION.SDK_INT >= 30) {
-            val light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-            dialog.window?.insetsController?.setSystemBarsAppearance(light, light)
-        }
-        page.loadUrl("file:///android_asset/notices.html")
     }
 
     /** Only https college addresses are opened, whatever the feed says. */

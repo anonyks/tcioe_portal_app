@@ -14,6 +14,7 @@
     '.tcioe-todo header{display:flex;align-items:center;gap:10px;margin-bottom:8px}',
     '.tcioe-todo h2{font-size:19px;font-weight:800;margin:0}',
     '.tcioe-todo button,.tcioe-task button{font:inherit;color:inherit;background:none;border:1px solid var(--t-line);border-radius:16px;min-height:32px;padding:0 13px}',
+    '.tcioe-todo button.add{flex:none;width:32px;height:32px;padding:0;font-size:19px;font-weight:300;line-height:1}',
     '.tcioe-todo nav{display:flex;flex:1;align-items:center}',
     '.tcioe-todo nav button{border:0;border-radius:0;padding:0 12px;color:var(--t-soft);font-size:13px}',
     '.tcioe-todo nav button+button{border-left:1px solid var(--t-line)}',
@@ -23,7 +24,7 @@
     '.tcioe-todo ul{list-style:none;margin:0;padding:0;border:1px solid var(--t-line);border-radius:16px;overflow:hidden}',
     '.tcioe-todo li{display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border-top:1px solid var(--t-line)}',
     '.tcioe-todo li:first-child{border-top:0}',
-    '.tcioe-todo li>input{appearance:none;flex:none;width:20px;height:20px;margin:1px 0 0;border-radius:10px;border:2px solid var(--t-soft)}',
+    '.tcioe-todo li>input{appearance:none;flex:none;width:14px;height:14px;margin:3px 0 0;border-radius:7px;border:1.5px solid var(--t-soft)}',
     '.tcioe-todo li[data-pri="2"]>input{border-color:#dc2626}',
     '.tcioe-todo li[data-pri="1"]>input{border-color:#d97706}',
     '.tcioe-todo li>input:checked{background:#16a34a;border-color:#16a34a}',
@@ -41,7 +42,7 @@
     '.tcioe-task .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}',
     '.tcioe-task .two{flex-wrap:nowrap}',
     '.tcioe-task .step{display:flex;gap:10px;align-items:center;margin-bottom:6px}',
-    '.tcioe-task .step input[type=checkbox]{flex:none;width:18px;height:18px;accent-color:#16a34a}',
+    '.tcioe-task .step input[type=checkbox]{flex:none;width:14px;height:14px;accent-color:#16a34a}',
     '.tcioe-task .end{display:flex;gap:8px;margin-top:18px}',
     '.tcioe-task .end button{flex:1;min-height:44px;border-radius:22px}',
     'html.tcioe-dark .tcioe-task{color-scheme:dark}'
@@ -142,7 +143,9 @@
     [['open', 'All'], ['today', 'Today'], ['done', 'Done']].forEach(function (tab) {
       tabs.appendChild(button(tab[1], function () { view = tab[0]; draw(); }, view === tab[0]));
     });
-    head.appendChild(button('Add task', function () { open(); }));
+    var add = head.appendChild(button('+', function () { open(); }));
+    add.className = 'add';
+    add.setAttribute('aria-label', 'Add a task');
     var list = section.appendChild(make('ul'));
     if (!shown.length) list.appendChild(make('li', view === 'done' ? 'Nothing finished yet' : 'Nothing to do', 'none'));
     shown.forEach(function (task) {

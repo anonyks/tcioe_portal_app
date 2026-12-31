@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <rect width="1024" height="1024" rx="230" fill="#0b0c0e"/>
+  <g transform="translate(174 174) scale(0.66)"><mask id="t" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
+    <rect width="1024" height="1024" fill="#fff"/>
+    <path d="M300 396 H724 V508 H568 V912 H456 V508 H300 Z" fill="#000"/>
+  </mask>
+  <path d="M160 912 V464 C160 270 318 112 512 112 C706 112 864 270 864 464 V912 Z" fill="#ffffff" mask="url(#t)"/></g>
+</svg>

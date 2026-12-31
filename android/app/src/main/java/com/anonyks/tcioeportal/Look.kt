@@ -2,9 +2,10 @@ package com.anonyks.tcioeportal
 
 import android.app.Activity
 import android.app.Dialog
+import android.app.UiModeManager
+import android.os.Build
 import android.content.Context
 import android.content.res.ColorStateList
-import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
@@ -36,12 +37,17 @@ class Palette(val dark: Boolean) {
 object Look {
     private fun prefs(context: Context) = context.getSharedPreferences("look", Context.MODE_PRIVATE)
 
-    fun dark(context: Context): Boolean {
-        val phone = context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK
-        return prefs(context).getBoolean("dark", phone == Configuration.UI_MODE_NIGHT_YES)
-    }
+    fun dark(context: Context) = prefs(context).getBoolean("dark", false)
 
-    fun remember(context: Context, dark: Boolean) = prefs(context).edit().putBoolean("dark", dark).apply()
+    fun remember(context: Context, dark: Boolean) {
+        prefs(context).edit().putBoolean("dark", dark).apply()
+        // So Android draws the splash screen and dialogs in the app's theme, not the phone's.
+        if (Build.VERSION.SDK_INT >= 31) {
+            context.getSystemService(UiModeManager::class.java).setApplicationNightMode(
+                if (dark) UiModeManager.MODE_NIGHT_YES else UiModeManager.MODE_NIGHT_NO
+            )
+        }
+    }
 }
 
 private fun Context.dp(value: Int) = (value * resources.displayMetrics.density).toInt()

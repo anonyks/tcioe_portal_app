@@ -20,7 +20,13 @@ android {
         }
     }
     buildTypes {
-        getByName("release") { signingConfig = signingConfigs.findByName("release") }
+        getByName("release") {
+            signingConfig = signingConfigs.findByName("release")
+            // Drops the unused parts of the libraries and Kotlin.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+        }
     }
     namespace = "com.anonyks.tcioeportal"
     compileSdk = 36
@@ -29,8 +35,8 @@ android {
         applicationId = "com.anonyks.tcioeportal"
         minSdk = 26
         targetSdk = 36
-        versionCode = 19
-        versionName = "1.12"
+        versionCode = 20
+        versionName = "1.13"
     }
 
     compileOptions {

@@ -6,7 +6,6 @@ import android.app.DownloadManager
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.res.ColorStateList
-import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Outline
 import android.graphics.Bitmap
@@ -88,7 +87,7 @@ class MainActivity : Activity() {
     private var holding = false
 
     private val themeScript by lazy { if (Repair.plain(this)) "" else asset("theme.js") }
-    private val pageScript by lazy { if (Repair.plain(this)) PLAIN_FIXES else themeScript + asset("portal.js") }
+    private val pageScript by lazy { if (Repair.plain(this)) PLAIN_FIXES else themeScript + asset("portal.js") + asset("login.js") }
 
     private fun asset(name: String) = assets.open(name).bufferedReader().use { it.readText() }
 
@@ -238,12 +237,12 @@ class MainActivity : Activity() {
             root.postDelayed({ hideSplash() }, SPLASH_LIMIT_MS)
             return
         }
-        val size = (120 * resources.displayMetrics.density).toInt()
+        val size = (192 * resources.displayMetrics.density).toInt()
         val cover = FrameLayout(this).apply {
             setBackgroundColor(getColor(R.color.background))
             isClickable = true
             val logo = ImageView(this@MainActivity)
-            logo.setImageResource(R.drawable.logo)
+            logo.setImageResource(R.drawable.splash_icon)
             addView(logo, FrameLayout.LayoutParams(size, size, Gravity.CENTER))
         }
         root.addView(cover)
@@ -345,10 +344,6 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun openNotices() = runOnUiThread { showNotices() }
-
-        @JavascriptInterface
-        fun systemDark(): Boolean =
-            resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
 
         @JavascriptInterface
         fun savePage(path: String) = runOnUiThread { savedPages.save(web, path) }

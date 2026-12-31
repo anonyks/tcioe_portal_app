@@ -134,18 +134,6 @@
     return false;
   };
 
-  // Follow the phone's light or dark setting. The portal's own switch still works, and is
-  // only overridden the next time the phone's setting changes.
-  function followPhoneTheme() {
-    var want = PortalApp.systemDark() ? 'dark' : 'light';
-    if (localStorage.getItem('tcioe.phoneTheme') === want) return;
-    var change = document.querySelector('[aria-label="Switch to ' + want + ' mode"]');
-    var already = document.querySelector('[aria-label="Switch to ' + (want === 'dark' ? 'light' : 'dark') + ' mode"]');
-    if (!change && !already) return;
-    localStorage.setItem('tcioe.phoneTheme', want);
-    if (change) change.click();
-  }
-
   // Keep a copy of a page for offline reading once it has finished loading.
   var shownPath = '', shownFor = 0, savedPath = '', savedAt = {};
   function keepCopy() {
@@ -531,7 +519,6 @@
       button.classList.toggle('on', button.path === location.pathname);
     });
     safely(readColor);
-    if (document.readyState === 'complete') safely(followPhoneTheme);
     place();
     safely(learnCourse);
     if (location.pathname.indexOf('/login') === 0) PortalApp.signedOut();

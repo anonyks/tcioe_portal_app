@@ -5,12 +5,8 @@
   if (window.tcioeTheme || location.hostname !== 'portal.tcioe.edu.np') return;
   window.tcioeTheme = true;
 
-  // Start in the phone's theme, so the portal does not load light and then switch.
-  var phone = PortalApp.systemDark() ? 'dark' : 'light';
-  if (localStorage.getItem('tcioe.phoneTheme') !== phone) {
-    localStorage.setItem('tcioe.phoneTheme', phone);
-    localStorage.setItem('portal.theme', phone);
-  }
+  // Light until the student picks dark with the portal's own button.
+  if (!localStorage.getItem('portal.theme')) localStorage.setItem('portal.theme', 'light');
 
   var settle;
   var still = document.createElement('style');
@@ -22,7 +18,7 @@
     if (!root) return;
     if (!still.isConnected) root.appendChild(still);
     var inner = document.querySelector('body [data-theme]');
-    var theme = (inner && inner.getAttribute('data-theme')) || localStorage.getItem('portal.theme') || phone;
+    var theme = (inner && inner.getAttribute('data-theme')) || localStorage.getItem('portal.theme') || 'light';
     var changed = root.getAttribute('data-theme') !== theme;
     if (changed) {
       root.classList.add('tcioe-switching');

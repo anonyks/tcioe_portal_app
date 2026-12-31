@@ -140,7 +140,13 @@ class MainActivity : Activity() {
         refresh = SwipeRefreshLayout(this)
         // Without match_parent the web view gives pages a height of zero and the dashboard is blank.
         refresh.addView(web, ViewGroup.LayoutParams(-1, -1))
-        refresh.setOnRefreshListener { reload() }
+        refresh.setOnRefreshListener {
+            if (errorView.visibility == View.VISIBLE) return@setOnRefreshListener reload()
+            web.evaluateJavascript("!!(window.tcioeRefresh && window.tcioeRefresh())") { inPlace ->
+                // The page shows its own progress then; otherwise load it afresh.
+                if (inPlace == "true") refresh.isRefreshing = false else reload()
+            }
+        }
         refresh.setOnChildScrollUpCallback { _, _ -> !pageAtTop || web.canScrollVertically(-1) }
         refresh.setColorSchemeColors(getColor(R.color.refresh_spinner))
         refresh.setProgressBackgroundColorSchemeColor(getColor(R.color.background))

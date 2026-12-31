@@ -20,7 +20,7 @@
   ].join('');
   document.documentElement.appendChild(style);
 
-  var shown = null, line = null, shownPath = '';
+  var shown = null, line = null, shownPath = '', since = 0;
   function drop() {
     if (shown) shown.remove();
     if (line) line.remove();
@@ -39,11 +39,56 @@
     }
   }
 
+  // Just under the portal's header, which lies over the top of the page.
+  function hairline(box) {
+    var menu = document.querySelector('[aria-label="Open navigation"]');
+    var header = menu && menu.closest('.sticky');
+    var under = (header && header.getBoundingClientRect().bottom) || Math.max(box.top, 0) + 60;
+    var node = document.createElement('div');
+    node.className = 'tcioe-line';
+    node.setAttribute('role', 'progressbar');
+    node.setAttribute('aria-label', 'Updating');
+    node.style.cssText = 'top:' + under + 'px;left:' + box.left + 'px;width:' + box.width + 'px';
+    return document.body.appendChild(node);
+  }
+
+  // The copy stays until the app's own buttons are on the live page too, so nothing pops in.
+  function complete(main) {
+    return Date.now() - since > 6000 || ['.tcioe-edit', '.tcioe-todo'].every(function (part) {
+      return !shown.querySelector(part) || !!main.querySelector(part);
+    });
+  }
+
+  // Pulled down to refresh: fetch the page's data again and change what differs, in place.
+  // Reloading the whole portal would blank the screen and build it all again.
+  window.tcioeRefresh = function () {
+    var router = window.next && window.next.router;
+    var main = document.querySelector('main');
+    var path = location.pathname;
+    if (!navigator.onLine || !router || !router.refresh || !main || path === '/' || path.indexOf('/login') === 0) return false;
+    var bar = hairline(main.getBoundingClientRect());
+    var watch = new PerformanceObserver(function (list) {
+      var arrived = list.getEntries().some(function (entry) {
+        return entry.name.indexOf(path) >= 0 && entry.name.indexOf('_rsc=') >= 0;
+      });
+      if (arrived) end();
+    });
+    function end() {
+      watch.disconnect();
+      clearTimeout(limit);
+      setTimeout(function () { bar.remove(); }, 250);
+    }
+    var limit = setTimeout(end, 20000);
+    watch.observe({ type: 'resource' });
+    router.refresh();
+    return true;
+  };
+
   function show() {
     var path = location.pathname;
     var main = document.querySelector('main');
     var loading = !!main && !!main.querySelector('.skeleton');
-    if (shown && (!loading || path !== shownPath)) drop();
+    if (shown && (path !== shownPath || (!loading && main && complete(main)))) drop();
     if (!loading || shown || !document.body) return;
     var copy = PAGES.indexOf(path) >= 0 && stored(path);
     if (!copy) return;
@@ -64,16 +109,8 @@
       event.stopPropagation();
     }, true);
     document.body.appendChild(shown);
-    // Just under the portal's header, which lies over the top of the page.
-    var menu = document.querySelector('[aria-label="Open navigation"]');
-    var header = menu && menu.closest('.sticky');
-    var under = (header && header.getBoundingClientRect().bottom) || top + 60;
-    line = document.createElement('div');
-    line.className = 'tcioe-line';
-    line.setAttribute('role', 'progressbar');
-    line.setAttribute('aria-label', 'Updating');
-    line.style.cssText = 'top:' + under + 'px;left:' + box.left + 'px;width:' + box.width + 'px';
-    document.body.appendChild(line);
+    line = hairline(box);
+    since = Date.now();
   }
 
   var last = '', steady = 0;
@@ -97,12 +134,7 @@
     }
   }
 
-  var queued = false;
-  new MutationObserver(function () {
-    if (queued) return;
-    queued = true;
-    requestAnimationFrame(function () { queued = false; show(); });
-  }).observe(document.documentElement, { childList: true, subtree: true });
+  new MutationObserver(show).observe(document.documentElement, { childList: true, subtree: true });
   setInterval(function () { show(); keep(); }, 1000);
   show();
 })();

@@ -46,6 +46,9 @@
     'html.tcioe-phone main .grid.border-y>div{gap:9px}',
     'html.tcioe-phone main .grid.border-y .chip{width:36px!important;height:36px!important}',
     'html.tcioe-phone section.viz{padding:13px}',
+    // The portal fades graphs and cards in from blank, so each time a page arrived they vanished
+    // and drew again over the copy already on screen.
+    'html.tcioe-phone .stagger>*,html.tcioe-phone section.viz{animation:none!important;opacity:1!important}',
     'html.tcioe-phone section.viz .relative>div.flex[style*="px"]{height:104px!important}',
     '.tcioe-bell{position:relative}',
     '.tcioe-bell+button{margin-left:-8px!important}',

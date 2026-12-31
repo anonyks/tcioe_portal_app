@@ -125,6 +125,12 @@ class MainActivity : Activity() {
         web.setBackgroundColor(getColor(R.color.background))
         if (themeScript.isNotEmpty() && WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
             WebViewCompat.addDocumentStartJavaScript(web, themeScript, setOf("https://portal.tcioe.edu.np"))
+            // The app's layout from the first frame, as soon as there is a page body to add to,
+            // so the portal's plain layout is never seen changing into it.
+            val early = "(function(){function go(){\n$pageScript\n}if(document.body)return go();" +
+                "new MutationObserver(function(_,o){if(document.body){o.disconnect();go()}})" +
+                ".observe(document,{childList:true,subtree:true})})();"
+            WebViewCompat.addDocumentStartJavaScript(web, early, setOf("https://portal.tcioe.edu.np"))
         }
         web.setOnTouchListener { _, event ->
             if (event.actionMasked == MotionEvent.ACTION_DOWN) pageAtTop = false

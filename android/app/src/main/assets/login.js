@@ -107,10 +107,10 @@
       mode.dataset.shows = shows;
       mode.innerHTML = icon(shows);
     }
-    // Added only once the portal has finished starting, so it cannot be disturbed.
-    if (document.readyState !== 'complete') return;
-    if (top.parentNode !== document.body) document.body.appendChild(top);
-    if (front) return;
+    // The bar floats over the page from outside it, so it can be there from the first frame.
+    if (top.parentNode !== document.documentElement) document.documentElement.appendChild(top);
+    // Changes inside the portal's own page wait until React has taken that part over.
+    if (front || !window.tcioeReady || !window.tcioeReady(document.querySelector('main h1'))) return;
     // The portal's words when Android will not give this app the passkey, which it will not
     // until the college lists the app (docs/passkey-request.md).
     [].forEach.call(document.querySelectorAll('main p, main div, main span'), function (node) {
@@ -136,6 +136,12 @@
     if (line && line.parentNode.nextElementSibling !== gets) line.parentNode.parentNode.insertBefore(gets, line.parentNode.nextElementSibling);
   }
   window.addEventListener('load', place);
-  setInterval(place, 400);
+  var queued = false;
+  new MutationObserver(function () {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(function () { queued = false; place(); });
+  }).observe(document.documentElement, { childList: true, subtree: true });
+  setInterval(place, 1000);
   place();
 })();

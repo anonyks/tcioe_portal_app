@@ -283,12 +283,11 @@
 
   function place() {
     if (location.pathname !== '/dashboard') { section.remove(); close(); return; }
-    if (document.readyState !== 'complete') return;
     var next = [].slice.call(document.querySelectorAll('main section h2')).filter(function (node) {
       return node.textContent.trim() === 'Up next';
     })[0];
     var above = next && next.closest('section');
-    if (!above || above.nextElementSibling === section) return;
+    if (!window.tcioeReady || !window.tcioeReady(above) || above.nextElementSibling === section) return;
     draw();
     above.parentNode.insertBefore(section, above.nextSibling);
   }
@@ -296,5 +295,12 @@
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden && section.isConnected) draw();
   });
-  setInterval(place, 500);
+  // At once when the portal draws, and on a slow tick in case that was missed.
+  var queued = false;
+  new MutationObserver(function () {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(function () { queued = false; place(); });
+  }).observe(document.documentElement, { childList: true, subtree: true });
+  setInterval(place, 1000);
 })();

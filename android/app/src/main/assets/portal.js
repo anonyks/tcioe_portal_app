@@ -197,6 +197,7 @@
   function placeBell(rail) {
     var theme = document.querySelector('[aria-label="Switch to dark mode"],[aria-label="Switch to light mode"]');
     if (!rail || !theme) { bell.remove(); return; }
+    if (!ready(theme)) return;
     if (bell.nextSibling === theme) return;
     bell.className = theme.className + ' tcioe-bell';
     theme.parentNode.insertBefore(bell, theme);
@@ -274,7 +275,7 @@
     var logOut = [].slice.call(document.querySelectorAll('aside button, aside a')).filter(function (node) {
       return node !== lockSwitch && node.textContent.trim() === 'Log out';
     })[0];
-    if (!logOut) return;
+    if (!ready(logOut)) return;
     var helpRow = [].slice.call(document.querySelectorAll('aside a')).filter(function (node) {
       return /^Help/.test(node.textContent.trim());
     })[0];
@@ -325,7 +326,7 @@
   function preferList() {
     if (location.pathname !== '/routine') { listedOn = null; return; }
     var list = viewButton('List');
-    if (!list || listedOn === list || localStorage.getItem('tcioe.routineView') === 'Table') return;
+    if (!ready(list) || listedOn === list || localStorage.getItem('tcioe.routineView') === 'Table') return;
     listedOn = list;
     if (list.getAttribute('aria-pressed') !== 'true') list.click();
   }
@@ -466,6 +467,7 @@
   function placePencil() {
     var row = location.pathname === '/dashboard' && shortcuts();
     if (!row || !row.projects) { pencil.remove(); if (location.pathname !== '/dashboard') closeSheet(); return; }
+    if (!ready(row.projects)) return;
     placeDate(row);
     if (pencil.parentNode === row.projects.parentNode) return;
     pencil.className = (row.routine || row.projects).className + ' tcioe-edit';
@@ -483,7 +485,7 @@
       card.toggleAttribute('data-tcioe-today', today);
       if (today && !scrolledTo) {
         scrolledTo = card;
-        setTimeout(function () { card.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 350);
+        requestAnimationFrame(function () { card.scrollIntoView({ block: 'start' }); });
       }
     });
     [].forEach.call(document.querySelectorAll('main tbody tr'), function (row) {
@@ -569,9 +571,23 @@
     }).catch(function () {});
   }
 
-  // Controls added inside the portal's own layout wait until the portal has finished starting.
+  // Controls go into the portal's own layout as soon as React has taken over the spot they go
+  // beside. Waiting for the whole page to finish loading could take many seconds.
+  function ready(node) {
+    return !!node && (document.readyState === 'complete' ||
+      Object.keys(node).some(function (key) { return key.indexOf('__reactFiber') === 0; }));
+  }
+  window.tcioeReady = ready;
+  // The phone layout resizes everything, so it goes on before the first frame, not a tick later.
+  function phone() {
+    var menu = document.querySelector('[aria-label="Open navigation"]');
+    var signedOut = /^\/($|login|forgot-password)/.test(location.pathname);
+    // Until the portal has drawn its menu button, go by the screen's width.
+    document.documentElement.classList.toggle('tcioe-phone',
+      menu ? !!menu.offsetParent : !signedOut && innerWidth < 1024);
+  }
   function place() {
-    if (document.readyState !== 'complete') return;
+    phone();
     // Each on its own, so a change to the portal that breaks one feature leaves the rest working.
     [function () { placeBell(document.getElementById('portal-activity-rail')); },
       placeLockSwitch, passkeyInBrowser, readRoutine, placePencil, applyParts, allServices, preferList, markToday].forEach(safely);
@@ -580,8 +596,6 @@
   // The portal swaps pages without reloading, so keep checking what belongs on screen.
   function update() {
     var rail = document.getElementById('portal-activity-rail');
-    var menu = document.querySelector('[aria-label="Open navigation"]');
-    document.documentElement.classList.toggle('tcioe-phone', !!(menu && menu.offsetParent));
     if (!rail) closeNotes();
     var unread = rail && /(\d+) new/.exec(rail.textContent);
     dot.style.display = unread ? '' : 'none';
@@ -604,19 +618,9 @@
     if (queued) return;
     queued = true;
     requestAnimationFrame(function () { queued = false; place(); });
-    easeIn();
   }).observe(document.documentElement, { childList: true, subtree: true });
 
-  // The portal changes page without reloading: react at once and ease the new page in.
-  var drawn = new WeakSet();
-  function easeIn() {
-    var content = document.querySelector('main > div');
-    if (!content || drawn.has(content) || !content.animate) return;
-    drawn.add(content);
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    content.animate([{ opacity: .3, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }],
-      { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' });
-  }
+  // The portal changes page without reloading: react at once.
   var lastPath = location.pathname;
   function moved() {
     if (location.pathname === lastPath) return;

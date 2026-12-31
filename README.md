@@ -4,7 +4,8 @@ Unofficial student project: a mobile wrapper around https://portal.tcioe.edu.np.
 The portal handles sign-in and all data; the app only displays it and keeps you signed in between launches.
 
 Android adds a phone layout on top of the portal: a bottom bar, notifications, and the public
-campus notices, which stay readable offline.
+campus notices, which stay readable offline. It also keeps offline copies of the home, routine,
+results and marks pages (deleted on sign-out) and has an optional fingerprint lock in the side menu.
 
 ## iOS
 

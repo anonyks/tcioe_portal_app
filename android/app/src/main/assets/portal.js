@@ -18,8 +18,16 @@
   var style = document.createElement('style');
   style.textContent = [
     '.tcioe-bar{position:fixed;left:0;right:0;bottom:0;height:62px;z-index:32;display:none;border-top:1px solid rgba(128,128,128,.25)}',
-    '.tcioe-bar button{flex:1;position:relative;border:0;background:none;color:inherit;opacity:.6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:600 11px sans-serif}',
-    '.tcioe-bar button.on{opacity:1;color:#4c6fd8}',
+    '.tcioe-bar button{flex:1;position:relative;border:0;background:none;color:#4b5563;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:600 11px sans-serif}',
+    '.tcioe-bar button.on{color:#2f4fc4}',
+    'html.tcioe-dark .tcioe-bar button{color:#c3c9d4}',
+    'html.tcioe-dark .tcioe-bar button.on{color:#93a8ff}',
+    // The portal's faintest text is hard to read on a phone, and its bug icon vanishes in dark mode.
+    'html.tcioe-phone .text-ink-faint,html.tcioe-phone .eyebrow{color:#5f6673!important}',
+    'html.tcioe-dark .text-ink-faint,html.tcioe-dark .eyebrow{color:#a6adba!important}',
+    'html.tcioe-dark button:has(>svg.lucide-bug){color:#111!important}',
+    // Saved copies of pages run no scripts, so the app's buttons would be dead there.
+    '@media (scripting: none){.tcioe-bar,.tcioe-close{display:none!important}}',
     '.tcioe-dot{position:absolute;top:6px;left:54%;min-width:16px;height:16px;border-radius:8px;background:#e5484d;color:#fff;font:700 10px/16px sans-serif;text-align:center}',
     'html.tcioe-phone .tcioe-bar{display:flex}',
     'html.tcioe-phone .h-dvh{height:calc(100dvh - 62px)!important}',
@@ -43,7 +51,41 @@
     document.documentElement.classList.remove('tcioe-notes');
     return wasOpen;
   }
-  window.tcioeCloseNotes = closeNotes;
+  // The back gesture closes whatever is open on top of the page before leaving it.
+  window.tcioeBack = function () {
+    if (closeNotes()) return true;
+    var menu = document.querySelector('[aria-label="Close navigation"]');
+    if (menu && menu.getBoundingClientRect().x >= 0) { menu.click(); return true; }
+    if (document.querySelector('[role="dialog"]')) {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      return true;
+    }
+    return false;
+  };
+
+  // Follow the phone's light or dark setting. The portal's own switch still works, and is
+  // only overridden the next time the phone's setting changes.
+  function followPhoneTheme() {
+    var want = PortalApp.systemDark() ? 'dark' : 'light';
+    if (localStorage.getItem('tcioe.phoneTheme') === want) return;
+    var change = document.querySelector('[aria-label="Switch to ' + want + ' mode"]');
+    var already = document.querySelector('[aria-label="Switch to ' + (want === 'dark' ? 'light' : 'dark') + ' mode"]');
+    if (!change && !already) return;
+    localStorage.setItem('tcioe.phoneTheme', want);
+    if (change) change.click();
+  }
+
+  // Keep a copy of a page for offline reading once it has finished loading.
+  var shownPath = '', shownFor = 0, savedPath = '';
+  function keepCopy() {
+    if (location.pathname !== shownPath) { shownPath = location.pathname; shownFor = 0; savedPath = ''; }
+    var busy = document.querySelector('.animate-pulse') || document.documentElement.classList.contains('tcioe-notes');
+    shownFor = busy ? 0 : shownFor + 1;
+    if (shownFor === 4 && savedPath !== shownPath) {
+      savedPath = shownPath;
+      PortalApp.savePage(shownPath);
+    }
+  }
   close.onclick = closeNotes;
 
   function openNotes() {
@@ -101,8 +143,31 @@
     if (p[3] < 200) return;
     pageColor = color;
     bar.style.background = color;
-    bar.style.color = getComputedStyle(page).color;
+    document.documentElement.classList.toggle('tcioe-dark', p[0] + p[1] + p[2] < 384);
     PortalApp.colors(p[0], p[1], p[2]);
+  }
+
+  // A switch for the app's fingerprint lock, in the side menu above "Log out".
+  var lockSwitch = document.createElement('button');
+  lockSwitch.type = 'button';
+  lockSwitch.onclick = function () { PortalApp.toggleLock(); };
+  function placeLockSwitch() {
+    var logOut = [].slice.call(document.querySelectorAll('aside button, aside a')).filter(function (node) {
+      return node !== lockSwitch && node.textContent.trim() === 'Log out';
+    })[0];
+    if (!logOut || !PortalApp.lockSupported()) return;
+    if (lockSwitch.nextSibling !== logOut) {
+      // Styled like the neutral rows, not like the red "Log out".
+      var help = [].slice.call(document.querySelectorAll('aside a')).filter(function (node) {
+        return /^Help/.test(node.textContent.trim());
+      })[0];
+      lockSwitch.className = (help || logOut).className;
+      logOut.parentNode.insertBefore(lockSwitch, logOut);
+    }
+    var label = 'Fingerprint lock: ' + (PortalApp.lockOn() ? 'on' : 'off');
+    if (lockSwitch.textContent !== label) {
+      lockSwitch.innerHTML = icon('<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>') + '<span>' + label + '</span>';
+    }
   }
 
   // The portal swaps pages without reloading, so keep checking what belongs on screen.
@@ -118,6 +183,10 @@
       button.classList.toggle('on', button.path === location.pathname);
     });
     readColor();
+    followPhoneTheme();
+    placeLockSwitch();
+    if (location.pathname.indexOf('/login') === 0) PortalApp.signedOut();
+    else if (menu) keepCopy();
   }
   document.body.appendChild(bar);
   document.body.appendChild(close);

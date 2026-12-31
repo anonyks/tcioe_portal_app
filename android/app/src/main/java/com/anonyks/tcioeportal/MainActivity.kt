@@ -6,6 +6,7 @@ import android.app.DownloadManager
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.res.ColorStateList
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Outline
 import android.graphics.Bitmap
@@ -14,6 +15,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.os.Message
+import android.os.SystemClock
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -60,6 +62,10 @@ class MainActivity : Activity() {
     private lateinit var web: WebView
     private lateinit var root: FrameLayout
     private var darkPage = false
+    private var lastBack = 0L
+    private val savedPages by lazy { SavedPages(this) }
+    private val appLock by lazy { AppLock(this) }
+    private var firstStart = true
 
     private val pageScript by lazy { assets.open("portal.js").bufferedReader().use { it.readText() } }
 
@@ -113,6 +119,17 @@ class MainActivity : Activity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        appLock.onStart(firstStart)
+        firstStart = false
+    }
+
+    override fun onStop() {
+        super.onStop()
+        appLock.onStop()
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         web.saveState(outState)
@@ -131,6 +148,8 @@ class MainActivity : Activity() {
         settings.domStorageEnabled = true
         settings.mediaPlaybackRequiresUserGesture = false
         settings.setSupportMultipleWindows(true)
+        settings.builtInZoomControls = true
+        settings.displayZoomControls = false
         webViewClient = client
         webChromeClient = chrome
         setDownloadListener { url, userAgent, disposition, type, _ ->
@@ -211,10 +230,16 @@ class MainActivity : Activity() {
     }
 
     private fun back() {
-        // Back closes the notification panel first.
-        web.evaluateJavascript("!!(window.tcioeCloseNotes && window.tcioeCloseNotes())") { closed ->
-            if (closed != "true") {
-                if (web.canGoBack()) web.goBack() else finish()
+        // Back closes an open menu or panel first, then goes back a page, and asks before leaving.
+        web.evaluateJavascript("!!(window.tcioeBack && window.tcioeBack())") { handled ->
+            if (handled == "true") return@evaluateJavascript
+            if (web.canGoBack()) {
+                web.goBack()
+            } else if (SystemClock.elapsedRealtime() - lastBack < 2000) {
+                finish()
+            } else {
+                lastBack = SystemClock.elapsedRealtime()
+                Toast.makeText(this, "Press back again to exit", Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -232,6 +257,25 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun openNotices() = runOnUiThread { showNotices() }
+
+        @JavascriptInterface
+        fun systemDark(): Boolean =
+            resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+
+        @JavascriptInterface
+        fun savePage(path: String) = runOnUiThread { savedPages.save(web, path) }
+
+        @JavascriptInterface
+        fun signedOut() = runOnUiThread { savedPages.clear() }
+
+        @JavascriptInterface
+        fun lockSupported(): Boolean = appLock.supported
+
+        @JavascriptInterface
+        fun lockOn(): Boolean = appLock.enabled
+
+        @JavascriptInterface
+        fun toggleLock() = runOnUiThread { appLock.toggle() }
 
         @JavascriptInterface
         fun colors(red: Int, green: Int, blue: Int) = runOnUiThread { paintSystemBars(Color.rgb(red, green, blue)) }
@@ -257,6 +301,8 @@ class MainActivity : Activity() {
         override fun onPageFinished(view: WebView, url: String) {
             if (view !== web) return
             view.evaluateJavascript(pageScript, null)
+            // Going back from the dashboard must not walk into the finished sign-in pages.
+            if (Uri.parse(url).path == "/dashboard") view.clearHistory()
             spinner.visibility = View.GONE
             refresh.isRefreshing = false
         }
@@ -352,6 +398,10 @@ class MainActivity : Activity() {
             notices.text = "Saved notices"
             notices.setOnClickListener { showNotices() }
             addView(notices, LinearLayout.LayoutParams(-2, -2))
+            val pages = Button(this@MainActivity)
+            pages.text = "Saved pages"
+            pages.setOnClickListener { savedPages.choose() }
+            addView(pages, LinearLayout.LayoutParams(-2, -2))
             visibility = View.GONE
         }
     }

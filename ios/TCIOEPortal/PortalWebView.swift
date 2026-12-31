@@ -37,14 +37,15 @@ struct PortalWebView: UIViewRepresentable {
 
         // MARK: - Navigation
 
-        /// Portal pages stay in the app. Links the user taps to other sites open in Safari.
+        /// College pages (the portal signs in through id.tcioe.edu.np) stay in the app. Links the user taps to other sites open in Safari.
         func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
             if action.shouldPerformDownload { return .download }
             guard let url = action.request.url else { return .allow }
 
-            let leavesPortal = url.host() != Portal.home.host()
+            let host = url.host() ?? ""
+            let leavesCollege = host != "tcioe.edu.np" && !host.hasSuffix(".tcioe.edu.np")
             let isWeb = url.scheme == "https" || url.scheme == "http"
-            let isExternalTap = action.navigationType == .linkActivated && leavesPortal
+            let isExternalTap = action.navigationType == .linkActivated && leavesCollege
             if isExternalTap || (!isWeb && url.scheme != "about" && url.scheme != "blob") {
                 await UIApplication.shared.open(url)
                 return .cancel

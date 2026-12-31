@@ -1,15 +1,20 @@
 package com.anonyks.tcioeportal
 
 import android.app.Activity
+import android.app.Dialog
 import android.app.DownloadManager
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.res.ColorStateList
+import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
+import android.os.Message
 import android.view.Gravity
 import android.view.View
+import android.view.Window
 import android.view.WindowInsets
 import android.webkit.CookieManager
 import android.webkit.URLUtil
@@ -21,7 +26,9 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Button
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import android.window.OnBackInvokedDispatcher
@@ -29,37 +36,47 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 
 private const val HOME = "https://portal.tcioe.edu.np"
 private const val PICK_FILE = 1
+private const val SPLASH_MS = 2000L
+
+private val BLOCKED = listOf("instagram.com", "linkedin.com", "whatsapp.com", "wa.me")
+
+private fun isBlocked(host: String?) =
+    host != null && BLOCKED.any { host == it || host.endsWith(".$it") }
+
+/** The portal signs in through id.tcioe.edu.np, so every college address has to stay in the app. */
+private fun isCollegeHost(host: String?) =
+    host != null && (host == "tcioe.edu.np" || host.endsWith(".tcioe.edu.np"))
 
 /** One screen: the portal in a web view. Cookies are kept on disk, so sign-in survives restarts. */
 class MainActivity : Activity() {
     private lateinit var web: WebView
     private lateinit var refresh: SwipeRefreshLayout
     private lateinit var errorView: LinearLayout
+    private lateinit var spinner: ProgressBar
     private var fileCallback: ValueCallback<Array<Uri>>? = null
+    private val popups = mutableMapOf<WebView, Dialog>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        web = WebView(this)
-        web.settings.javaScriptEnabled = true
-        web.settings.domStorageEnabled = true
-        web.settings.builtInZoomControls = true
-        web.settings.displayZoomControls = false
-        web.webViewClient = client
-        web.webChromeClient = chrome
-        web.setDownloadListener { url, userAgent, disposition, type, _ ->
-            download(url, userAgent, disposition, type)
-        }
+        web = newWebView()
 
         refresh = SwipeRefreshLayout(this)
         refresh.addView(web)
         refresh.setOnRefreshListener { reload() }
+        refresh.setColorSchemeColors(getColor(R.color.refresh_spinner))
+        refresh.setProgressBackgroundColorSchemeColor(getColor(R.color.background))
 
         errorView = buildErrorView()
+
+        spinner = ProgressBar(this)
+        spinner.indeterminateTintList = ColorStateList.valueOf(getColor(R.color.brand))
 
         val root = FrameLayout(this)
         root.addView(refresh)
         root.addView(errorView)
+        root.addView(spinner, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
+        if (savedInstanceState == null) showSplash(root)
         keepClearOfSystemBars(root)
         setContentView(root)
 
@@ -87,6 +104,59 @@ class MainActivity : Activity() {
     @Deprecated("Used below Android 13")
     override fun onBackPressed() = back()
 
+    private fun newWebView() = WebView(this).apply {
+        settings.javaScriptEnabled = true
+        settings.domStorageEnabled = true
+        settings.mediaPlaybackRequiresUserGesture = false
+        settings.setSupportMultipleWindows(true)
+        webViewClient = client
+        webChromeClient = chrome
+        setDownloadListener { url, userAgent, disposition, type, _ ->
+            download(url, userAgent, disposition, type)
+        }
+    }
+
+    /** The college logo on a plain background while the first page loads underneath. */
+    private fun showSplash(root: FrameLayout) {
+        val size = (120 * resources.displayMetrics.density).toInt()
+        val splash = FrameLayout(this).apply {
+            setBackgroundColor(getColor(R.color.background))
+            isClickable = true
+            val logo = ImageView(this@MainActivity)
+            logo.setImageResource(R.drawable.logo)
+            addView(logo, FrameLayout.LayoutParams(size, size, Gravity.CENTER))
+        }
+        root.addView(splash)
+        splash.postDelayed({ root.removeView(splash) }, SPLASH_MS)
+    }
+
+    /** A page that asks for a new window gets one inside the app, with a close button. */
+    private fun openPopup(message: Message) {
+        val popup = newWebView()
+        val dialog = Dialog(this, android.R.style.Theme_DeviceDefault_DayNight)
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        val close = Button(this).apply {
+            text = "Close"
+            setOnClickListener { dialog.dismiss() }
+        }
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            fitsSystemWindows = true
+            addView(close, LinearLayout.LayoutParams(-2, -2).apply { gravity = Gravity.END })
+            addView(popup, LinearLayout.LayoutParams(-1, 0, 1f))
+        }
+        dialog.setContentView(content)
+        dialog.setOnDismissListener {
+            popups.remove(popup)
+            content.removeView(popup)
+            popup.destroy()
+        }
+        popups[popup] = dialog
+        dialog.show()
+        (message.obj as WebView.WebViewTransport).webView = popup
+        message.sendToTarget()
+    }
+
     private fun back() {
         if (web.canGoBack()) web.goBack() else finish()
     }
@@ -97,28 +167,47 @@ class MainActivity : Activity() {
     }
 
     private val client = object : WebViewClient() {
-        /** Portal pages stay in the app. Links the user taps to other sites open in the browser. */
+        /** College pages stay in the app. Links the user taps to other sites open in the browser. */
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             val url = request.url
+            if (isBlocked(url.host)) return true
             val isWeb = url.scheme == "https" || url.scheme == "http"
-            val leavesPortal = url.host != Uri.parse(HOME).host
-            if (isWeb && !(leavesPortal && request.hasGesture())) return false
+            if (isWeb && !(!isCollegeHost(url.host) && request.hasGesture())) return false
             openOutside(url)
+            // A popup opened only to leave the app has nothing left to show.
+            if (view !== web && view.url == null) popups[view]?.dismiss()
             return true
         }
 
+        override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
+            if (view === web && !refresh.isRefreshing) spinner.visibility = View.VISIBLE
+        }
+
         override fun onPageFinished(view: WebView, url: String) {
+            if (view !== web) return
+            spinner.visibility = View.GONE
             refresh.isRefreshing = false
         }
 
         override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
-            if (!request.isForMainFrame) return
+            if (view !== web || !request.isForMainFrame) return
             refresh.isRefreshing = false
+            spinner.visibility = View.GONE
             errorView.visibility = View.VISIBLE
         }
     }
 
     private val chrome = object : WebChromeClient() {
+        override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean, resultMsg: Message): Boolean {
+            if (!isUserGesture) return false
+            openPopup(resultMsg)
+            return true
+        }
+
+        override fun onCloseWindow(window: WebView) {
+            popups[window]?.dismiss()
+        }
+
         override fun onShowFileChooser(
             view: WebView,
             callback: ValueCallback<Array<Uri>>,
@@ -171,17 +260,19 @@ class MainActivity : Activity() {
 
     private fun buildErrorView(): LinearLayout {
         val message = TextView(this).apply {
-            text = "Can't reach the portal. Check your connection."
+            text = "Something went wrong."
             gravity = Gravity.CENTER
         }
         val retry = Button(this).apply {
-            text = "Try again"
+            text = "Try Again"
+            setTextColor(android.graphics.Color.WHITE)
+            backgroundTintList = ColorStateList.valueOf(getColor(R.color.brand))
             setOnClickListener { reload() }
         }
         return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
-            setBackgroundColor(android.graphics.Color.WHITE)
+            setBackgroundColor(getColor(R.color.background))
             setPadding(48, 48, 48, 48)
             addView(message)
             addView(retry, LinearLayout.LayoutParams(-2, -2))

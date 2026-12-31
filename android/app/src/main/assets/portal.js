@@ -85,7 +85,7 @@
     'html.tcioe-dark main tr[data-tcioe-today]>td{background:rgba(255,255,255,.11)!important;border-top-color:#fff!important;border-bottom-color:#fff!important}',
     'html.tcioe-dark main tr[data-tcioe-today]>td:first-child{background:#fff!important;color:#111!important}',
     // Dark mode is white and grey only. Red and green stay where they mean failed or passed.
-    'html.tcioe-dark [data-theme="dark"],html.tcioe-dark [data-theme="dark"] .viz{--accent:#f3f4f6!important;--accent-hover:#fff!important;--accent-ink:#f3f4f6!important;--accent-soft:#9ca3af!important;--accent-wash:rgba(255,255,255,.08)!important;--accent-ring:rgba(255,255,255,.18)!important;--info:#d1d5db!important;--info-wash:rgba(255,255,255,.08)!important;--chip-blue:rgba(255,255,255,.08)!important;--chip-amber:rgba(255,255,255,.08)!important;--chip-mint:rgba(255,255,255,.08)!important;--chip-lilac:rgba(255,255,255,.08)!important;--chip-rose:rgba(255,255,255,.08)!important;--series-1:#e5e7eb!important;--series-2:#9ca3af!important;--series-3:#6b7280!important}',
+    'html.tcioe-dark[data-theme="dark"],html.tcioe-dark [data-theme="dark"],html.tcioe-dark [data-theme="dark"] .viz{--accent:#f3f4f6!important;--accent-hover:#fff!important;--accent-ink:#f3f4f6!important;--accent-soft:#9ca3af!important;--accent-wash:rgba(255,255,255,.08)!important;--accent-ring:rgba(255,255,255,.18)!important;--info:#d1d5db!important;--info-wash:rgba(255,255,255,.08)!important;--chip-blue:rgba(255,255,255,.08)!important;--chip-amber:rgba(255,255,255,.08)!important;--chip-mint:rgba(255,255,255,.08)!important;--chip-lilac:rgba(255,255,255,.08)!important;--chip-rose:rgba(255,255,255,.08)!important;--series-1:#e5e7eb!important;--series-2:#9ca3af!important;--series-3:#6b7280!important}',
     'html.tcioe-dark .bg-accent,html.tcioe-dark .bg-accent *{color:#111!important}',
     'html.tcioe-dark .chip{filter:grayscale(1) brightness(1.25)}',
     'html.tcioe-dark aside .text-danger{color:#e5e7eb!important}',
@@ -224,7 +224,6 @@
     if (p[3] < 200) return;
     pageColor = color;
     bar.style.background = color;
-    document.documentElement.classList.toggle('tcioe-dark', p[0] + p[1] + p[2] < 384);
     PortalApp.colors(p[0], p[1], p[2]);
   }
 
@@ -445,22 +444,24 @@
     if (queued) return;
     queued = true;
     requestAnimationFrame(function () { queued = false; place(); });
+    easeIn();
   }).observe(document.documentElement, { childList: true, subtree: true });
 
   // The portal changes page without reloading: react at once and ease the new page in.
-  function arrived() {
-    update();
-    var main = document.querySelector('main');
-    if (main && main.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      main.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }],
-        { duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)' });
-    }
+  var drawn = new WeakSet();
+  function easeIn() {
+    var content = document.querySelector('main > div');
+    if (!content || drawn.has(content) || !content.animate) return;
+    drawn.add(content);
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    content.animate([{ opacity: .3, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }],
+      { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' });
   }
   var lastPath = location.pathname;
   function moved() {
     if (location.pathname === lastPath) return;
     lastPath = location.pathname;
-    requestAnimationFrame(arrived);
+    requestAnimationFrame(update);
   }
   ['pushState', 'replaceState'].forEach(function (name) {
     var original = history[name];

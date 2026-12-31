@@ -43,6 +43,7 @@ import android.widget.Toast
 import android.window.OnBackInvokedDispatcher
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import androidx.webkit.WebSettingsCompat
+import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 
 private const val HOME = "https://portal.tcioe.edu.np/dashboard"
@@ -73,7 +74,10 @@ class MainActivity : Activity() {
     private var firstStart = true
     private var splash: View? = null
 
-    private val pageScript by lazy { assets.open("portal.js").bufferedReader().use { it.readText() } }
+    private val themeScript by lazy { asset("theme.js") }
+    private val pageScript by lazy { themeScript + asset("portal.js") }
+
+    private fun asset(name: String) = assets.open(name).bufferedReader().use { it.readText() }
 
     @Volatile
     private var pageAtTop = false
@@ -88,6 +92,10 @@ class MainActivity : Activity() {
 
         web = newWebView()
         web.addJavascriptInterface(ScrollReport(), "PortalApp")
+        web.setBackgroundColor(getColor(R.color.background))
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+            WebViewCompat.addDocumentStartJavaScript(web, themeScript, setOf("https://portal.tcioe.edu.np"))
+        }
         web.setOnTouchListener { _, event ->
             if (event.actionMasked == MotionEvent.ACTION_DOWN) pageAtTop = false
             false

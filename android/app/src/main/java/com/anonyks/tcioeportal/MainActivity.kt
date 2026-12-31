@@ -1,6 +1,8 @@
 package com.anonyks.tcioeportal
 
 import java.io.File
+import android.content.pm.PackageManager
+import android.Manifest
 import android.app.Activity
 import android.app.Dialog
 import android.app.DownloadManager
@@ -51,6 +53,7 @@ import androidx.webkit.WebViewFeature
 
 private const val HOME = "https://portal.tcioe.edu.np/dashboard"
 private const val CACHE_LIMIT = 8L * 1024 * 1024
+private const val ASK_NOTIFY = 7
 private const val FRONT = "https://portal.tcioe.edu.np/"
 private const val PICK_FILE = 1
 
@@ -322,6 +325,22 @@ class MainActivity : Activity() {
         if (kept > CACHE_LIMIT) web.clearCache(true)
     }
 
+    private fun say(text: String) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()
+
+    private fun remind() {
+        Reminders.set(this, true)
+        if (Reminders.count(this) > 0) say("You will be told 10 minutes before each class")
+        // Nothing read yet: opening the routine reads it.
+        else web.evaluateJavascript("window.next && window.next.router.push('/routine')", null)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != ASK_NOTIFY) return
+        if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) remind()
+        else say("Allow notifications for TCIOE in the phone's settings to get reminders")
+    }
+
     private fun back() {
         // On the error screen, back means "take me Home" when something else failed to load.
         if (errorView.visibility == View.VISIBLE && web.url != HOME) {
@@ -362,6 +381,7 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun signedOut() = runOnUiThread {
             savedPages.clear()
+            Reminders.clear(this@MainActivity)
             notices().edit().remove("course").apply()
         }
 
@@ -396,6 +416,27 @@ class MainActivity : Activity() {
             val url = Uri.parse(address)
             if (url.scheme == "https" && isCollegeHost(url.host)) runOnUiThread { openOutside(url) }
         }
+
+        @JavascriptInterface
+        fun reminderOn(): Boolean = Reminders.on(this@MainActivity)
+
+        @JavascriptInterface
+        fun toggleReminders() = runOnUiThread {
+            if (Reminders.on(this@MainActivity)) {
+                Reminders.set(this@MainActivity, false)
+                say("Class reminders are off")
+            } else if (Build.VERSION.SDK_INT >= 33 &&
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            ) {
+                requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), ASK_NOTIFY)
+            } else {
+                remind()
+            }
+        }
+
+        /** The weekly classes as the Routine page lists them. */
+        @JavascriptInterface
+        fun routine(json: String) = Reminders.routine(this@MainActivity, json)
 
         @JavascriptInterface
         fun reportProblem() = runOnUiThread { openOutside(Uri.parse(ISSUES)) }

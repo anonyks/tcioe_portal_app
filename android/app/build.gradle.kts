@@ -35,8 +35,8 @@ android {
         applicationId = "com.anonyks.tcioeportal"
         minSdk = 26
         targetSdk = 36
-        versionCode = 27
-        versionName = "1.20"
+        versionCode = 28
+        versionName = "1.21"
     }
 
     compileOptions {

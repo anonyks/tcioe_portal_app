@@ -26,7 +26,7 @@
   .tag { display:inline-block; margin-left:6px; padding:1px 8px; border:1px solid var(--line); border-radius:9px; font-size:11px }
   .actions, .ask div { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px }
   .more { display:block; margin:14px auto 0 }
-  button.globe { width:35px; padding:0; display:flex; align-items:center; justify-content:center }
+  button.globe { min-width:35px; padding:0 9px; gap:4px; display:flex; align-items:center; justify-content:center }
   [hidden] { display:none !important }
 </style>
 </head>
@@ -72,6 +72,13 @@ function element(tag, text, className) {
 function button(label, action, on) {
   var node = element('button', label, on ? 'on' : '');
   node.onclick = action;
+  return node;
+}
+function iconButton(label, paths, action) {
+  var node = button('', action);
+  node.className = 'globe';
+  node.setAttribute('aria-label', label);
+  node.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + paths + '</svg>';
   return node;
 }
 function myDepartment() {
@@ -170,15 +177,14 @@ function card(item) {
   var actions = element('div', '', 'actions');
   var files = item.medias || [];
   files.forEach(function (media, index) {
-    actions.appendChild(button(files.length > 1 ? 'Attachment ' + (index + 1) : 'Attachment', function () { Board.file(media.file); }));
+    var name = files.length > 1 ? 'Attachment ' + (index + 1) : 'Attachment';
+    var clip = iconButton(name, '<path d="m21 12-8.5 8.5a5 5 0 0 1-7-7L14 5a3.5 3.5 0 0 1 5 5l-8.500 8.500a2 2 0 0 1-3-3L15 8"/>', function () { Board.file(media.file); });
+    if (files.length > 1) clip.appendChild(element('small', String(index + 1)));
+    actions.appendChild(clip);
   });
   var address = 'https://tcioe.edu.np/notices/' + encodeURIComponent(item.slug);
-  actions.appendChild(button('Read online', function () { Board.page(address); }));
-  var globe = button('', function () { Board.browser(address); });
-  globe.className = 'globe';
-  globe.setAttribute('aria-label', 'Open in browser');
-  globe.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>';
-  actions.appendChild(globe);
+  actions.appendChild(iconButton('Read online', '<path d="M12 6c-2-1.500-5-2-9-1.500v14c4-.500 7 0 9 1.500 2-1.500 5-2 9-1.500v-14c-4-.500-7 0-9 1.500zM12 6v14"/>', function () { Board.page(address); }));
+  actions.appendChild(iconButton('Open in browser', '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>', function () { Board.browser(address); }));
   node.appendChild(actions);
   return node;
 }

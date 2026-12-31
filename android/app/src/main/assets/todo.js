@@ -14,7 +14,13 @@
     '.tcioe-todo header{display:flex;align-items:center;gap:10px;margin-bottom:8px}',
     '.tcioe-todo h2{font-size:19px;font-weight:800;margin:0}',
     '.tcioe-todo button,.tcioe-task button{font:inherit;color:inherit;background:none;border:1px solid var(--t-line);border-radius:16px;min-height:32px;padding:0 13px}',
-    '.tcioe-todo button.add{flex:none;width:32px;height:32px;padding:0;font-size:19px;font-weight:300;line-height:1}',
+    '.tcioe-todo button.icon,.tcioe-task button.icon{flex:none;display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;min-height:34px;padding:0;border-radius:17px}',
+    '.tcioe-todo nav button.icon{border:0;border-radius:0;width:42px}',
+    '.tcioe-todo nav button.icon+button.icon{border-left:1px solid var(--t-line)}',
+    '.tcioe-undo{position:fixed;left:14px;right:14px;bottom:76px;z-index:76;display:flex;align-items:center;justify-content:space-between;padding:12px 18px;border-radius:14px;background:#14161a;color:#fff;font:14px sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35)}',
+    'html.tcioe-dark .tcioe-undo{background:#f3f4f6;color:#14161a}',
+    '.tcioe-undo button{border:0;background:none;color:inherit;font:700 14px sans-serif;padding:0 0 0 16px}',
+    '.tcioe-task .warn{color:#dc2626;font-size:12px;margin:12px 0 0}',
     '.tcioe-todo nav{display:flex;flex:1;align-items:center}',
     '.tcioe-todo nav button{border:0;border-radius:0;padding:0 12px;color:var(--t-soft);font-size:13px}',
     '.tcioe-todo nav button+button{border-left:1px solid var(--t-line)}',
@@ -44,7 +50,7 @@
     '.tcioe-task .step{display:flex;gap:10px;align-items:center;margin-bottom:6px}',
     '.tcioe-task .step input[type=checkbox]{flex:none;width:14px;height:14px;accent-color:#16a34a}',
     '.tcioe-task .end{display:flex;gap:8px;margin-top:18px}',
-    '.tcioe-task .end button{flex:1;min-height:44px;border-radius:22px}',
+    '.tcioe-task .end button.icon{flex:1;width:auto;height:44px;border-radius:22px}',
     'html.tcioe-dark .tcioe-task{color-scheme:dark}'
   ].join('');
   document.documentElement.appendChild(style);
@@ -59,6 +65,22 @@
     var node = make('button', label, on ? 'on' : '');
     node.type = 'button';
     node.onclick = action;
+    return node;
+  }
+  var ICONS = {
+    add: '<path d="M12 5v14M5 12h14"/>',
+    all: '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',
+    today: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18M12 14v3"/>',
+    done: '<path d="M20 6 9 17l-5-5"/>',
+    trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
+    close: '<path d="M18 6 6 18M6 6l12 12"/>'
+  };
+  // A button that shows a symbol; its name is still read out.
+  function iconButton(name, label, action, on) {
+    var node = button('', action, on);
+    node.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' + ICONS[name] + '</svg>';
+    node.setAttribute('aria-label', label);
+    node.className += ' icon';
     return node;
   }
   function read() {
@@ -110,6 +132,21 @@
     return !task.done && !!task.due && moment(task.due, task.time || '23:59') < Date.now();
   }
 
+  // Deleting is immediate, with a few seconds to take it back.
+  var undo = null;
+  function remove(gone) {
+    write(read().filter(function (item) { return !gone.some(function (g) { return g.id === item.id; }); }));
+    if (undo) undo.remove();
+    var bar = undo = make('div', '', 'tcioe-undo');
+    bar.appendChild(make('span', gone.length > 1 ? gone.length + ' tasks deleted' : 'Task deleted'));
+    bar.appendChild(button('Undo', function () {
+      bar.remove();
+      write(read().concat(gone));
+    }));
+    document.body.appendChild(bar);
+    setTimeout(function () { bar.remove(); }, 5000);
+  }
+
   function tick(task, done) {
     change(task.id, function (item) {
       if (done && item.repeat && item.due) {
@@ -140,12 +177,10 @@
     var head = section.appendChild(make('header'));
     head.appendChild(make('h2', 'To-do'));
     var tabs = head.appendChild(make('nav'));
-    [['open', 'All'], ['today', 'Today'], ['done', 'Done']].forEach(function (tab) {
-      tabs.appendChild(button(tab[1], function () { view = tab[0]; draw(); }, view === tab[0]));
+    [['open', 'all', 'All'], ['today', 'today', 'Today'], ['done', 'done', 'Done']].forEach(function (tab) {
+      tabs.appendChild(iconButton(tab[1], tab[2], function () { view = tab[0]; draw(); }, view === tab[0]));
     });
-    var add = head.appendChild(button('+', function () { open(); }));
-    add.className = 'add';
-    add.setAttribute('aria-label', 'Add a task');
+    head.appendChild(iconButton('add', 'Add a task', function () { open(); }));
     var list = section.appendChild(make('ul'));
     if (!shown.length) list.appendChild(make('li', view === 'done' ? 'Nothing finished yet' : 'Nothing to do', 'none'));
     shown.forEach(function (task) {
@@ -166,9 +201,10 @@
       about.onclick = function () { open(task); };
     });
     if (view === 'done' && shown.length) {
-      section.appendChild(button('Clear finished', function () {
-        write(read().filter(function (task) { return !task.done; }));
+      var clear = section.appendChild(iconButton('trash', 'Delete finished tasks', function () {
+        remove(read().filter(function (task) { return task.done; }));
       }));
+      clear.style.cssText = 'display:flex;margin:8px 0 0 auto';
     }
   }
 
@@ -246,9 +282,9 @@
         text.value = step.t;
         text.placeholder = 'Step';
         text.oninput = function () { step.t = text.value; };
-        row.appendChild(button('\u00d7', function () { draft.steps.splice(index, 1); paintSteps(); }));
+        row.appendChild(iconButton('close', 'Remove step', function () { draft.steps.splice(index, 1); paintSteps(); }));
       });
-      steps.appendChild(button('Add a step', function () {
+      steps.appendChild(iconButton('add', 'Add a step', function () {
         draft.steps.push({ t: '', done: false });
         paintSteps();
         var inputs = steps.querySelectorAll('input[type=text]');
@@ -257,16 +293,16 @@
     }
     paintSteps();
 
+    var warn = body.appendChild(make('p', '', 'warn'));
     var end = body.appendChild(make('div', '', 'end'));
     if (task) {
-      end.appendChild(button('Delete', function () {
-        if (!confirm('Delete this task?')) return;
+      end.appendChild(iconButton('trash', 'Delete task', function () {
         close();
-        change(task.id, function () { return false; });
+        remove([task]);
       }));
     }
-    end.appendChild(button('Cancel', close));
-    end.appendChild(button('Save', function () {
+    end.appendChild(iconButton('close', 'Cancel', close));
+    end.appendChild(iconButton('done', 'Save', function () {
       draft.title = draft.title.trim();
       if (!draft.title) { title.focus(); return; }
       draft.steps = draft.steps.filter(function (step) { return step.t.trim(); });
@@ -274,7 +310,7 @@
       if (!draft.due && draft.time) draft.due = day(new Date());
       draft.at = draft.done ? 0 : alarm(draft);
       if (draft.remind !== '' && !draft.done) {
-        if (!draft.at) { alert('Set a date and a time still to come for the reminder.'); return; }
+        if (!draft.at) { warn.textContent = 'Set a date and a time still to come for the reminder.'; return; }
         PortalApp.askNotify();
       }
       close();

@@ -7,6 +7,7 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Bitmap
+import android.net.Uri
 import android.view.Gravity
 import android.view.View
 import android.view.Window
@@ -86,7 +87,13 @@ fun showReader(activity: Activity, dark: Boolean, title: String, url: String, op
     val content = LinearLayout(activity)
     content.orientation = LinearLayout.VERTICAL
     content.setBackgroundColor(look.screen)
-    content.addView(topBar(activity, dark, title) { dialog.dismiss() })
+    content.addView(topBar(activity, dark, title, {
+        try {
+            activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(web.url ?: url)))
+        } catch (e: ActivityNotFoundException) {
+            // No browser on the phone.
+        }
+    }) { dialog.dismiss() })
     content.addView(body, LinearLayout.LayoutParams(-1, 0, 1f))
     fitSystemBars(content)
     dialog.setContentView(content)

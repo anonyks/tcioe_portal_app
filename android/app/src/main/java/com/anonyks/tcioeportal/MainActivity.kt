@@ -22,6 +22,7 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewTreeObserver
 import android.view.ViewOutlineProvider
 import android.view.Window
 import android.view.WindowInsets
@@ -82,7 +83,9 @@ class MainActivity : Activity() {
     private val appLock by lazy { AppLock(this) }
     private var firstStart = true
     private lateinit var updater: Updater
+    private lateinit var downloads: Downloads
     private var splash: View? = null
+    private var holding = false
 
     private val themeScript by lazy { if (Repair.plain(this)) "" else asset("theme.js") }
     private val pageScript by lazy { if (Repair.plain(this)) PLAIN_FIXES else themeScript + asset("portal.js") }
@@ -108,6 +111,7 @@ class MainActivity : Activity() {
             return
         }
         updater = Updater(this)
+        downloads = Downloads(this)
 
         web = newWebView()
         web.addJavascriptInterface(ScrollReport(), "PortalApp")
@@ -165,6 +169,7 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         if (::updater.isInitialized) updater.close()
+        if (::downloads.isInitialized) downloads.close()
         network?.let { getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(it) }
         super.onDestroy()
     }
@@ -220,6 +225,19 @@ class MainActivity : Activity() {
 
     /** The college logo on a plain background while the first page loads underneath. */
     private fun showSplash(root: FrameLayout) {
+        if (Build.VERSION.SDK_INT >= 31) {
+            holding = true
+            val content = findViewById<View>(android.R.id.content)
+            content.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
+                override fun onPreDraw(): Boolean {
+                    if (holding) return false
+                    content.viewTreeObserver.removeOnPreDrawListener(this)
+                    return true
+                }
+            })
+            root.postDelayed({ hideSplash() }, SPLASH_LIMIT_MS)
+            return
+        }
         val size = (120 * resources.displayMetrics.density).toInt()
         val cover = FrameLayout(this).apply {
             setBackgroundColor(getColor(R.color.background))
@@ -234,6 +252,10 @@ class MainActivity : Activity() {
     }
 
     private fun hideSplash() {
+        if (holding) {
+            holding = false
+            root.invalidate()
+        }
         val cover = splash ?: return
         splash = null
         cover.animate().alpha(0f).setStartDelay(120).setDuration(260)
@@ -248,7 +270,7 @@ class MainActivity : Activity() {
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(screenColor(darkPage))
-            addView(topBar(this@MainActivity, darkPage, "TCIOE") { dialog.dismiss() })
+            addView(topBar(this@MainActivity, darkPage, "TCIOE", { popup.url?.let { openOutside(Uri.parse(it)) } }) { dialog.dismiss() })
             addView(popup, LinearLayout.LayoutParams(-1, 0, 1f))
         }
         fitSystemBars(content)
@@ -358,6 +380,10 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun about() = runOnUiThread { openAbout() }
 
+        /** True when the link was handed to another app, so the page must not also open it. */
+        @JavascriptInterface
+        fun openElsewhere(address: String): Boolean = openInApp(this@MainActivity, address)
+
         @JavascriptInterface
         fun reportProblem() = runOnUiThread { openOutside(Uri.parse(ISSUES)) }
 
@@ -377,6 +403,10 @@ class MainActivity : Activity() {
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             val url = request.url
             if (isBlocked(url.host)) return true
+            if (view !== web && !isCollegeHost(url.host) && url.host != "accounts.google.com" && openInApp(this@MainActivity, url.toString())) {
+                if (view.url == null) popups[view]?.dismiss()
+                return true
+            }
             val isWeb = url.scheme == "https" || url.scheme == "http"
             if (isWeb && !(!isCollegeHost(url.host) && request.hasGesture())) return false
             openOutside(url)
@@ -485,7 +515,7 @@ class MainActivity : Activity() {
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
             .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name)
         CookieManager.getInstance().getCookie(url)?.let { request.addRequestHeader("Cookie", it) }
-        getSystemService(DownloadManager::class.java).enqueue(request)
+        downloads.start(request)
         Toast.makeText(this, "Downloading $name", Toast.LENGTH_SHORT).show()
     }
 

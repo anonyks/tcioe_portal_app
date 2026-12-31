@@ -2,6 +2,8 @@ package com.anonyks.tcioeportal
 
 import android.app.Activity
 import android.app.Dialog
+import android.content.res.ColorStateList
+import android.widget.ImageView
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
@@ -17,7 +19,7 @@ import android.widget.TextView
 fun screenColor(dark: Boolean) = Color.parseColor(if (dark) "#000000" else "#ffffff")
 
 /** Title on the left, round close button on the top right: the same on every screen of the app. */
-fun topBar(activity: Activity, dark: Boolean, title: String, close: () -> Unit): View {
+fun topBar(activity: Activity, dark: Boolean, title: String, browser: (() -> Unit)? = null, close: () -> Unit): View {
     fun dp(value: Int) = (value * activity.resources.displayMetrics.density).toInt()
     val ink = Color.parseColor(if (dark) "#f3f4f6" else "#191c22")
     val name = TextView(activity)
@@ -42,6 +44,19 @@ fun topBar(activity: Activity, dark: Boolean, title: String, close: () -> Unit):
     bar.gravity = Gravity.CENTER_VERTICAL
     bar.setPadding(dp(16), 0, dp(14), 0)
     bar.addView(name, LinearLayout.LayoutParams(0, -2, 1f))
+    if (browser != null) {
+        val globe = ImageView(activity)
+        globe.setImageResource(R.drawable.ic_globe)
+        globe.imageTintList = ColorStateList.valueOf(ink)
+        globe.contentDescription = "Open in browser"
+        globe.setPadding(dp(8), dp(8), dp(8), dp(8))
+        globe.background = GradientDrawable().apply {
+            shape = GradientDrawable.OVAL
+            setStroke(dp(1), Color.parseColor(if (dark) "#2a2e37" else "#e5e7eb"))
+        }
+        globe.setOnClickListener { browser() }
+        bar.addView(globe, LinearLayout.LayoutParams(dp(36), dp(36)).apply { marginEnd = dp(8) })
+    }
     bar.addView(button, LinearLayout.LayoutParams(dp(36), dp(36)))
     bar.minimumHeight = dp(56)
     return bar

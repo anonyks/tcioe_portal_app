@@ -478,6 +478,15 @@
     PortalApp.openNotices();
   }, true);
 
+  // Mail, Drive, Calendar and other sites open in their own apps when the phone has them.
+  document.addEventListener('click', function (event) {
+    var link = event.target.closest('a[href]');
+    if (!link || !/^(https?:|\/google-sso)/.test(link.getAttribute('href'))) return;
+    if (!PortalApp.openElsewhere(link.href)) return;
+    event.preventDefault();
+    event.stopPropagation();
+  }, true);
+
   // The portal's service tiles open a new window. Its own pages are better in place, with the
   // bottom bar and theme; Google sign-in and other sites still get their own window.
   document.addEventListener('click', function (event) {

@@ -26,6 +26,7 @@
   .tag { display:inline-block; margin-left:6px; padding:1px 8px; border:1px solid var(--line); border-radius:9px; font-size:11px }
   .actions, .ask div { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px }
   .more { display:block; margin:14px auto 0 }
+  button.globe { width:35px; padding:0; display:flex; align-items:center; justify-content:center }
   [hidden] { display:none !important }
 </style>
 </head>
@@ -173,7 +174,11 @@ function card(item) {
   });
   var address = 'https://tcioe.edu.np/notices/' + encodeURIComponent(item.slug);
   actions.appendChild(button('Read online', function () { Board.page(address); }));
-  actions.appendChild(button('Open in browser', function () { Board.browser(address); }));
+  var globe = button('', function () { Board.browser(address); });
+  globe.className = 'globe';
+  globe.setAttribute('aria-label', 'Open in browser');
+  globe.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>';
+  actions.appendChild(globe);
   node.appendChild(actions);
   return node;
 }

@@ -325,7 +325,7 @@
   function place() {
     if (location.pathname !== '/dashboard') { section.remove(); close(); return; }
     var next = [].slice.call(document.querySelectorAll('main section h2')).filter(function (node) {
-      return node.textContent.trim() === 'Up next';
+      return node.textContent.trim() === 'Up next' && !node.closest('.tcioe-copy');
     })[0];
     var above = next && next.closest('section');
     if (!window.tcioeReady || !window.tcioeReady(above) || above.nextElementSibling === section) return;

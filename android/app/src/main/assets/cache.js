@@ -28,7 +28,7 @@
   }
   // They are this student's pages: signed out, they go.
   function forget() {
-    PAGES.forEach(function (path) { localStorage.removeItem(KEY + path); });
+    PAGES.concat('alerts').forEach(function (path) { localStorage.removeItem(KEY + path); });
   }
   function stored(path) {
     try {
@@ -84,6 +84,15 @@
     return true;
   };
 
+  var told = false;
+  // Tells the app there is something to look at, once per page load.
+  function tell(main) {
+    if (told || !main || !window.PortalApp || !PortalApp.painted) return;
+    if (!shown && (main.querySelector('.skeleton') || !main.querySelector('h1, h2'))) return;
+    told = true;
+    requestAnimationFrame(function () { requestAnimationFrame(function () { PortalApp.painted(); }); });
+  }
+
   function show() {
     var path = location.pathname;
     var main = document.querySelector('main');
@@ -134,7 +143,7 @@
     }
   }
 
-  new MutationObserver(show).observe(document.documentElement, { childList: true, subtree: true });
+  new MutationObserver(function () { show(); tell(document.querySelector('main')); }).observe(document.documentElement, { childList: true, subtree: true });
   setInterval(function () { show(); keep(); }, 1000);
   show();
 })();

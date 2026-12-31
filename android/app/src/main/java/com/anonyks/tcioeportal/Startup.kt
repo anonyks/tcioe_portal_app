@@ -1,0 +1,75 @@
+package com.anonyks.tcioeportal
+
+import android.app.Activity
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.view.Gravity
+import android.view.View
+import android.view.ViewGroup
+import android.webkit.WebView
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.ProgressBar
+import java.io.File
+
+/**
+ * The portal can take many seconds to send its first byte. A picture of Home as it was left
+ * stands in until the page is drawn. It stays in the app's private storage.
+ */
+class Startup(private val activity: Activity) {
+
+    private val file = File(activity.filesDir, "home.jpg")
+    private var cover: View? = null
+
+    fun show(root: FrameLayout) {
+        if (!file.exists()) return
+        val picture = BitmapFactory.decodeFile(file.path) ?: return
+        val frame = FrameLayout(activity)
+        frame.setBackgroundColor(activity.getColor(R.color.background))
+        // Touches stop here: nothing in a picture can act.
+        frame.isClickable = true
+        val image = ImageView(activity)
+        image.scaleType = ImageView.ScaleType.FIT_START
+        image.setImageBitmap(picture)
+        frame.addView(image, FrameLayout.LayoutParams(-1, -1))
+        val line = ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal)
+        line.isIndeterminate = true
+        line.indeterminateTintList = activity.getColorStateList(R.color.refresh_spinner)
+        val height = (4 * activity.resources.displayMetrics.density).toInt()
+        frame.addView(line, FrameLayout.LayoutParams(-1, height, Gravity.TOP))
+        root.addView(frame, ViewGroup.LayoutParams(-1, -1))
+        cover = frame
+        frame.postDelayed({ hide() }, 60_000)
+    }
+
+    fun hide() {
+        val view = cover ?: return
+        cover = null
+        (view.parent as? ViewGroup)?.removeView(view)
+    }
+
+    /** Signed out: nothing of the student's may be shown again. */
+    fun forget() {
+        file.delete()
+        hide()
+    }
+
+    /** Keeps the screen as it is now, if it is a fully loaded Home with nothing open over it. */
+    fun remember(web: WebView) {
+        if (cover != null || web.width == 0 || web.height == 0) return
+        val picture = Bitmap.createBitmap(web.width, web.height, Bitmap.Config.RGB_565)
+        val canvas = Canvas(picture)
+        canvas.translate(-web.scrollX.toFloat(), -web.scrollY.toFloat())
+        web.draw(canvas)
+        web.evaluateJavascript(
+            "location.pathname==='/dashboard' && !!document.querySelector('main h2') && " +
+                "!document.querySelector('main .skeleton, .tcioe-copy, .tcioe-task') && " +
+                "!/tcioe-(notes|editing)/.test(document.documentElement.className)"
+        ) { whole ->
+            if (whole == "true") {
+                file.outputStream().use { picture.compress(Bitmap.CompressFormat.JPEG, 85, it) }
+            }
+        }
+    }
+}

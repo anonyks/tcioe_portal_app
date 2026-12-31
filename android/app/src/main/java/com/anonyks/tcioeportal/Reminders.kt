@@ -100,7 +100,7 @@ object Reminders {
         if (!on(context) || now >= start) return
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL, "Class reminders", NotificationManager.IMPORTANCE_HIGH)
+            NotificationChannel(CHANNEL, "Reminder", NotificationManager.IMPORTANCE_HIGH)
         )
         val open = PendingIntent.getActivity(
             context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,

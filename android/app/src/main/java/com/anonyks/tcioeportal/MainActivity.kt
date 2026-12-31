@@ -106,6 +106,7 @@ class MainActivity : Activity() {
     private var retried = false
     private var network: ConnectivityManager.NetworkCallback? = null
     private lateinit var spinner: ProgressBar
+    private lateinit var startup: Startup
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private val popups = mutableMapOf<WebView, Dialog>()
 
@@ -161,6 +162,8 @@ class MainActivity : Activity() {
         root.addView(refresh)
         root.addView(errorView)
         root.addView(spinner, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
+        startup = Startup(this)
+        if (savedInstanceState == null) startup.show(root)
         if (savedInstanceState == null) showSplash(root)
         keepClearOfSystemBars(root)
         setContentView(root)
@@ -220,6 +223,7 @@ class MainActivity : Activity() {
     override fun onPause() {
         super.onPause()
         CookieManager.getInstance().flush()
+        if (::startup.isInitialized) startup.remember(web)
     }
 
     @Deprecated("Used below Android 13")
@@ -439,7 +443,7 @@ class MainActivity : Activity() {
         fun toggleReminders() = runOnUiThread {
             if (Reminders.on(this@MainActivity)) {
                 Reminders.set(this@MainActivity, false)
-                say("Class reminders are off")
+                say("Reminder is off")
             } else if (Build.VERSION.SDK_INT >= 33 &&
                 checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
             ) {
@@ -470,7 +474,14 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
-        fun logOut() = runOnUiThread { Reminders.clear(this@MainActivity) }
+        fun logOut() = runOnUiThread {
+            Reminders.clear(this@MainActivity)
+            startup.forget()
+        }
+
+        /** The page has something on screen, so the start-up picture can go. */
+        @JavascriptInterface
+        fun painted() = runOnUiThread { startup.hide() }
 
         @JavascriptInterface
         fun reportProblem() = runOnUiThread { openOutside(Uri.parse(ISSUES)) }
@@ -509,6 +520,8 @@ class MainActivity : Activity() {
 
         override fun onPageCommitVisible(view: WebView, url: String) {
             if (view !== web) return
+            val path = Uri.parse(url).path.orEmpty()
+            if (path == "/" || path.startsWith("/login")) startup.forget()
             // Opening the app signed out lands on the bare sign-in page; start at the portal's
             // home page instead, keeping the splash up until that is drawn.
             val address = Uri.parse(url)
@@ -526,6 +539,7 @@ class MainActivity : Activity() {
         override fun onPageFinished(view: WebView, url: String) {
             if (view !== web) return
             view.evaluateJavascript(pageScript, null)
+            startup.hide()
             if (toFront && url == FRONT) {
                 toFront = false
                 view.clearHistory()
@@ -638,6 +652,7 @@ class MainActivity : Activity() {
                 ),
             )
         )
+        startup.hide()
         errorView.visibility = View.VISIBLE
     }
 

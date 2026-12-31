@@ -29,7 +29,7 @@
     'html.tcioe-phone .text-ink-faint,html.tcioe-phone .eyebrow{color:#5f6673!important}',
     'html.tcioe-dark .text-ink-faint,html.tcioe-dark .eyebrow{color:#a6adba!important}',
     // Saved copies of pages run no scripts, so the app's buttons would be dead there.
-    '@media (scripting: none){.tcioe-bar,.tcioe-bell,.tcioe-edit,.tcioe-sheet,.bug-fab{display:none!important}}',
+    '@media (scripting: none){.tcioe-bar,.tcioe-actions,.tcioe-edit,.tcioe-sheet,.bug-fab{display:none!important}}',
     // Tighter spacing on a phone, so a screen holds more. Sizes are in rem, so this scales them.
     'html.tcioe-phone{font-size:14px}',
     // The app lock's switch: grey when off, green when on.
@@ -51,7 +51,6 @@
     'html.tcioe-phone .stagger>*,html.tcioe-phone section.viz{animation:none!important;opacity:1!important}',
     'html.tcioe-phone section.viz .relative>div.flex[style*="px"]{height:104px!important}',
     '.tcioe-bell{position:relative}',
-    '.tcioe-bell+button{margin-left:-8px!important}',
     'html.tcioe-dark .tcioe-dot{background:#fff!important;color:#111!important}',
     '.tcioe-dot{position:absolute;top:1px;right:0;min-width:16px;height:16px;border-radius:8px;background:#e5484d;color:#fff;font:700 10px/16px sans-serif;text-align:center}',
     'html.tcioe-phone .tcioe-bar{display:flex}',
@@ -113,6 +112,22 @@
     '@keyframes tcioe-pop{from{opacity:0;transform:translateY(-8px) scale(.96)}to{opacity:1;transform:none}}',
     '@keyframes tcioe-fade{from{opacity:0}to{opacity:1}}',
     '@media (prefers-reduced-motion: no-preference){html.tcioe-notes #portal-activity-rail{transform-origin:top right;animation:tcioe-pop .2s cubic-bezier(.2,.8,.2,1)}html.tcioe-notes .tcioe-scrim{animation:tcioe-fade .2s ease}}',
+    '.tcioe-alerts{position:fixed;top:56px;right:10px;width:min(350px,calc(100vw - 20px));max-height:70vh;overflow:auto;z-index:2147483000;padding:10px;border:1px solid rgba(128,128,128,.3);border-radius:18px}',
+    // Bug and mode buttons change places.
+    'html.tcioe-swap .bug-fab,html.tcioe-swap [aria-label="Switch to dark mode"]:not(.tcioe-mode),html.tcioe-swap [aria-label="Switch to light mode"]:not(.tcioe-mode){display:none!important}',
+    '.tcioe-actions{position:fixed;top:12px;right:10px;z-index:30;display:flex;gap:2px}',
+    '.tcioe-actions button{width:36px;height:36px;display:flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:18px;background:none;color:#6b7280}',
+    'html.tcioe-dark .tcioe-actions button{color:#9ca3af}',
+    '.tcioe-actions svg{width:20px;height:20px}',
+    '.tcioe-mode{position:fixed;right:20px;bottom:20px;z-index:60;width:48px;height:48px;border-radius:24px;display:flex;align-items:center;justify-content:center;padding:0;background:#fff;color:#14161a;border:1px solid rgba(128,128,128,.35)}',
+    'html.tcioe-phone .tcioe-mode{margin-bottom:62px}',
+    'html.tcioe-dark .tcioe-mode{background:#1c1f26;color:#f3f4f6}',
+    '.tcioe-mode svg{width:20px;height:20px}',
+    'html.tcioe-notes .tcioe-mode,html.tcioe-editing .tcioe-mode,html.tcioe-front .tcioe-mode{display:none!important}',
+    '@media (scripting: none){.tcioe-mode{display:none!important}}',
+    // The reminder clock: green ring when on.
+    '[aria-label="Reminder"][aria-pressed]{cursor:pointer;border:1.5px solid rgba(128,128,128,.35)!important}',
+    '[aria-label="Reminder"][aria-pressed="true"]{border-color:#16a34a!important;color:#16a34a!important}',
     // The bug button follows the theme.
     '.bug-fab{background:#fff!important;color:#14161a!important;border:1px solid rgba(128,128,128,.35)!important}',
     'html.tcioe-dark .bug-fab{background:#1c1f26!important;color:#f3f4f6!important}'
@@ -120,13 +135,35 @@
   // Kept outside <body>, so adding them early cannot disturb the portal while it starts.
   document.documentElement.appendChild(style);
 
+  function live(selector) {
+    return [].filter.call(document.querySelectorAll(selector), function (node) { return !node.closest('.tcioe-copy'); });
+  }
+
   function icon(paths) {
     return '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + paths + '</svg>';
   }
   var scrim = document.createElement('div');
   scrim.className = 'tcioe-scrim';
+  // The alerts as last seen, shown while the portal has not sent the live ones.
+  var ALERTS = 'tcioe.copy:alerts';
+  var savedAlerts = document.createElement('aside');
+  savedAlerts.className = 'tcioe-alerts';
+  var keptAlerts = '';
+  function keepAlerts(rail) {
+    var list = rail && rail.querySelector('.scroll-slim');
+    if (!list || !list.querySelector('li')) return;
+    var count = /(\d+) new/.exec(rail.textContent);
+    var copy = JSON.stringify({ html: list.innerHTML, count: count ? count[1] : '' });
+    if (copy === keptAlerts) return;
+    keptAlerts = copy;
+    try { localStorage.setItem(ALERTS, copy); } catch (full) {}
+  }
+  function lastAlerts() {
+    try { return JSON.parse(localStorage.getItem(ALERTS)); } catch (bad) { return null; }
+  }
   function closeNotes() {
     var wasOpen = document.documentElement.classList.contains('tcioe-notes');
+    savedAlerts.remove();
     document.documentElement.classList.remove('tcioe-notes');
     return wasOpen;
   }
@@ -159,6 +196,16 @@
 
   function openNotes() {
     var rail = document.getElementById('portal-activity-rail');
+    if (!rail || !rail.querySelector('li')) {
+      var last = lastAlerts();
+      if (last) {
+        savedAlerts.innerHTML = last.html;
+        savedAlerts.style.background = pageColor;
+        document.body.appendChild(savedAlerts);
+        document.documentElement.classList.add('tcioe-notes');
+        return;
+      }
+    }
     if (!rail) return;
     rail.style.background = pageColor;
     document.documentElement.classList.add('tcioe-notes');
@@ -197,14 +244,58 @@
   var dot = document.createElement('span');
   dot.className = 'tcioe-dot';
   bell.appendChild(dot);
-  function placeBell(rail) {
-    var theme = document.querySelector('[aria-label="Switch to dark mode"],[aria-label="Switch to light mode"]');
-    if (!rail || !theme) { bell.remove(); return; }
-    if (!ready(theme)) return;
-    if (bell.nextSibling === theme) return;
-    bell.className = theme.className + ' tcioe-bell';
-    theme.parentNode.insertBefore(bell, theme);
+  var top = document.createElement('div');
+  top.className = 'tcioe-actions';
+  var report = document.createElement('button');
+  report.type = 'button';
+  report.setAttribute('aria-label', 'Report a bug');
+  report.innerHTML = icon('<path d="m8 2 1.9 1.9M14.1 3.9 16 2M9 7.1v-1a3 3 0 1 1 6 0v1M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6M12 20v-9M6.5 9C4.6 8.8 3 7.1 3 5M6 13H2M3 21c0-2.1 1.7-3.9 3.8-4M21 5c0 2.1-1.6 3.8-3.5 4M22 13h-4M17.2 17c2.1.1 3.8 1.9 3.8 4"/>');
+  report.onclick = function () { PortalApp.reportProblem(); };
+  bell.className = 'tcioe-bell';
+  top.appendChild(bell);
+  top.appendChild(report);
+  var mode = document.createElement('button');
+  mode.type = 'button';
+  mode.className = 'tcioe-mode';
+  function modeSwitch() { return document.querySelector('[aria-label="Switch to dark mode"]:not(.tcioe-mode),[aria-label="Switch to light mode"]:not(.tcioe-mode)'); }
+  mode.onclick = function () { var theme = modeSwitch(); if (theme) theme.click(); };
+  function placeButtons() {
+    var path = location.pathname;
+    var theme = modeSwitch();
+    var inside = !!document.body && path !== '/' && path.indexOf('/login') !== 0 && path !== '/forgot-password' &&
+      !!document.querySelector('[aria-label="Open navigation"]');
+    document.documentElement.classList.toggle('tcioe-swap', inside);
+    if (!inside) { top.remove(); mode.remove(); return; }
+    if (!top.isConnected) document.body.appendChild(top);
+    var label = theme ? theme.getAttribute('aria-label') : 'Light or dark';
+    if (mode.getAttribute('aria-label') !== label) {
+      mode.setAttribute('aria-label', label);
+      mode.innerHTML = theme ? theme.innerHTML : icon('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>');
+    }
+    if (!mode.isConnected) document.body.appendChild(mode);
   }
+
+  // The clock on "Up next" turns the 10 minute reminder on and off.
+  function upNextClock() {
+    var title = heading('main section h2', 'Up next');
+    return title && title.closest('section').querySelector('.panel .chip');
+  }
+  function markClock() {
+    var clock = upNextClock();
+    if (!clock || !ready(clock)) return;
+    var state = String(PortalApp.reminderOn());
+    if (clock.getAttribute('aria-pressed') === state) return;
+    clock.setAttribute('role', 'button');
+    clock.setAttribute('aria-label', 'Reminder');
+    clock.setAttribute('aria-pressed', state);
+  }
+  document.addEventListener('click', function (event) {
+    var clock = upNextClock();
+    if (!clock || !clock.contains(event.target)) return;
+    PortalApp.toggleReminders();
+    setTimeout(markClock, 100);
+    setTimeout(markClock, 600);
+  });
 
   // Following a notification leaves the panel, so the page it opens is not hidden behind it.
   document.addEventListener('click', function (event) {
@@ -248,14 +339,14 @@
     if (remindSwitch.getAttribute('aria-checked') !== state) {
       remindSwitch.setAttribute('role', 'switch');
       remindSwitch.setAttribute('aria-checked', state);
-      remindSwitch.innerHTML = icon('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a2 2 0 0 0 3.4 0"/>') + '<span>Class reminders</span><i class="tcioe-toggle"></i>';
+      remindSwitch.innerHTML = icon('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a2 2 0 0 0 3.4 0"/>') + '<span>Reminder</span><i class="tcioe-toggle"></i>';
     }
   }
   var sentRoutine = '';
   function readRoutine() {
     if (location.pathname !== '/routine' || document.querySelector('.tcioe-copy')) return;
     var classes = [];
-    [].forEach.call(document.querySelectorAll('main section'), function (section) {
+    [].forEach.call(live('main section'), function (section) {
       var day = section.querySelector('h2');
       [].forEach.call(section.querySelectorAll('li'), function (row) {
         var times = row.querySelectorAll(':scope > div:first-child > p');
@@ -321,7 +412,7 @@
   }, true);
 
   function viewButton(name) {
-    return [].slice.call(document.querySelectorAll('main button[aria-pressed]')).filter(function (node) {
+    return [].slice.call(live('main button[aria-pressed]')).filter(function (node) {
       return node.textContent.trim() === name;
     })[0];
   }
@@ -364,13 +455,13 @@
     if (node) node.toggleAttribute('data-tcioe-off', !visible);
   }
   function heading(selector, text) {
-    return [].slice.call(document.querySelectorAll(selector)).filter(function (node) {
+    return [].slice.call(live(selector)).filter(function (node) {
       return node.textContent.trim() === text;
     })[0];
   }
   // The buttons under the greeting: Department projects, then the round routine button.
   function shortcuts() {
-    var projects = [].slice.call(document.querySelectorAll('main header a, main header button')).filter(function (node) {
+    var projects = [].slice.call(live('main header a, main header button')).filter(function (node) {
       return node.textContent.trim() === 'Department projects';
     })[0];
     var routine = projects && projects.nextElementSibling;
@@ -386,7 +477,7 @@
     }
     var buttons = shortcuts();
     var hidden = hiddenParts();
-    var grid = document.querySelector('main .grid.border-y');
+    var grid = live('main .grid.border-y')[0];
     var graphSection = null, anyStat = false, anyGraph = false;
     parts.forEach(function (part) {
       var visible = hidden.indexOf(part[0]) < 0, node = null, title;
@@ -399,7 +490,7 @@
       } else if (part[2] === 'Shortcuts') {
         node = part[0] === 'projects' ? buttons.projects : buttons.routine;
       } else if (part[0] === 'todo') {
-        node = document.querySelector('main .tcioe-todo');
+        node = live('main .tcioe-todo')[0];
       } else if (part[0] === 'upnext') {
         title = heading('main section h2', part[1]);
         node = title && title.closest('section');
@@ -482,7 +573,7 @@
   function markToday() {
     if (location.pathname !== '/routine') { scrolledTo = null; return; }
     var day = new Date().toLocaleDateString('en-US', { weekday: 'long' });
-    [].forEach.call(document.querySelectorAll('main h2'), function (title) {
+    [].forEach.call(live('main h2'), function (title) {
       var card = title.parentElement.parentElement;
       var today = title.textContent.trim() === day;
       card.toggleAttribute('data-tcioe-today', today);
@@ -491,7 +582,7 @@
         requestAnimationFrame(function () { card.scrollIntoView({ block: 'start' }); });
       }
     });
-    [].forEach.call(document.querySelectorAll('main tbody tr'), function (row) {
+    [].forEach.call(live('main tbody tr'), function (row) {
       row.toggleAttribute('data-tcioe-today', !!row.cells[0] && row.cells[0].textContent.trim() === day);
     });
   }
@@ -503,7 +594,7 @@
   // Home's "All results" button leads to every service instead.
   function allServices() {
     if (location.pathname !== '/dashboard') return;
-    var link = document.querySelector('main a.pill[href="/results"]');
+    var link = live('main a.pill[href="/results"]')[0];
     if (!link || !link.firstChild || link.firstChild.textContent.trim() !== 'All results') return;
     link.firstChild.textContent = 'All services';
     link.setAttribute('href', '/services');
@@ -543,7 +634,7 @@
   viaBrowser.style.cssText = 'display:block;width:100%;margin-top:4px;padding:4px 16px 10px;text-align:right;font-size:12px;text-decoration:underline;opacity:.75;background:none;border:0;color:inherit';
   viaBrowser.onclick = function () { PortalApp.openInBrowser(location.href); };
   function passkeyInBrowser() {
-    var add = [].slice.call(document.querySelectorAll('main button')).filter(function (node) {
+    var add = [].slice.call(live('main button')).filter(function (node) {
       return node.textContent.trim() === 'Add a passkey';
     })[0];
     if (!add) { viaBrowser.remove(); return; }
@@ -592,15 +683,19 @@
   function place() {
     phone();
     // Each on its own, so a change to the portal that breaks one feature leaves the rest working.
-    [function () { placeBell(document.getElementById('portal-activity-rail')); },
-      placeLockSwitch, passkeyInBrowser, readRoutine, placePencil, applyParts, allServices, preferList, markToday].forEach(safely);
+    [placeButtons,
+      markClock, placeLockSwitch, passkeyInBrowser, readRoutine, placePencil, applyParts, allServices, preferList, markToday].forEach(safely);
   }
 
   // The portal swaps pages without reloading, so keep checking what belongs on screen.
   function update() {
     var rail = document.getElementById('portal-activity-rail');
-    if (!rail) closeNotes();
-    var unread = rail && /(\d+) new/.exec(rail.textContent);
+    keepAlerts(rail);
+    if (!rail && !savedAlerts.isConnected) closeNotes();
+    // The live list has arrived: it takes the saved one's place.
+    if (savedAlerts.isConnected && rail && rail.querySelector('li')) { savedAlerts.remove(); openNotes(); }
+    var last = !rail && lastAlerts();
+    var unread = rail ? /(\d+) new/.exec(rail.textContent) : last && last.count && [0, last.count];
     dot.style.display = unread ? '' : 'none';
     if (unread) dot.textContent = unread[1];
     buttons.forEach(function (button) {

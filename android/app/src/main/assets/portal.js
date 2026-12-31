@@ -451,12 +451,30 @@
     try { step(); } catch (error) { console.warn('TCIOE: a feature failed', error); }
   }
 
+  // Home's "All results" button leads to every service instead.
+  function allServices() {
+    if (location.pathname !== '/dashboard') return;
+    var link = document.querySelector('main a.pill[href="/results"]');
+    if (!link || !link.firstChild || link.firstChild.textContent.trim() !== 'All results') return;
+    link.firstChild.textContent = 'All services';
+    link.setAttribute('href', '/services');
+    link.setAttribute('data-tcioe-services', '');
+  }
+  // The portal's router still remembers the old address, so the tap is handled here.
+  document.addEventListener('click', function (event) {
+    if (!event.target.closest('a[data-tcioe-services]')) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (window.next && window.next.router) window.next.router.push('/services');
+    else location.assign('/services');
+  }, true);
+
   // Controls added inside the portal's own layout wait until the portal has finished starting.
   function place() {
     if (document.readyState !== 'complete') return;
     // Each on its own, so a change to the portal that breaks one feature leaves the rest working.
     [function () { placeBell(document.getElementById('portal-activity-rail')); },
-      placeLockSwitch, placePencil, applyParts, preferList, markToday].forEach(safely);
+      placeLockSwitch, placePencil, applyParts, allServices, preferList, markToday].forEach(safely);
   }
 
   // The portal swaps pages without reloading, so keep checking what belongs on screen.

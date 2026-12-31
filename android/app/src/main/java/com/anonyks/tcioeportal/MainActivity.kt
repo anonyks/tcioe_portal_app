@@ -51,6 +51,13 @@ import androidx.webkit.WebViewFeature
 private const val HOME = "https://portal.tcioe.edu.np/dashboard"
 private const val PICK_FILE = 1
 
+// The one repair kept in plain website mode: in dark mode the portal draws its bug button
+// with a white icon on a white circle.
+private const val PLAIN_FIXES = "(function(){if(window.tcioeFix)return;window.tcioeFix=1;" +
+    "var s=document.createElement('style');" +
+    "s.textContent='[data-theme=dark] .bug-fab{color:#14161a!important}';" +
+    "document.documentElement.appendChild(s)})()"
+
 // The splash leaves as soon as the first page is drawn; this is only the limit on a slow network.
 private const val SPLASH_LIMIT_MS = 4000L
 
@@ -78,7 +85,7 @@ class MainActivity : Activity() {
     private var splash: View? = null
 
     private val themeScript by lazy { if (Repair.plain(this)) "" else asset("theme.js") }
-    private val pageScript by lazy { if (Repair.plain(this)) "" else themeScript + asset("portal.js") }
+    private val pageScript by lazy { if (Repair.plain(this)) PLAIN_FIXES else themeScript + asset("portal.js") }
 
     private fun asset(name: String) = assets.open(name).bufferedReader().use { it.readText() }
 

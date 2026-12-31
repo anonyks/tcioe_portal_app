@@ -28,7 +28,7 @@
   }
   // They are this student's pages: signed out, they go.
   function forget() {
-    PAGES.concat('alerts').forEach(function (path) { localStorage.removeItem(KEY + path); });
+    PAGES.concat('alerts', 'name').forEach(function (path) { localStorage.removeItem(KEY + path); });
   }
   function stored(path) {
     try {

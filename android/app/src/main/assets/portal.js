@@ -75,6 +75,7 @@
     '.tcioe-sheet label{display:flex;align-items:center;justify-content:space-between;height:46px;border-bottom:1px solid rgba(128,128,128,.18)}',
     '.tcioe-sheet input{appearance:none;width:42px;height:24px;border-radius:12px;background:rgba(128,128,128,.4);position:relative;margin:0;transition:background .18s}',
     '.tcioe-sheet input::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:9px;background:#fff;transition:transform .18s}',
+    '.tcioe-sheet input[type=text]{width:100%;height:40px;box-sizing:border-box;margin:6px 0 2px;padding:0 12px;border-radius:12px;border:1px solid rgba(128,128,128,.35);background:transparent;color:inherit;font:inherit}',
     '.tcioe-sheet input:checked{background:#14161a}',
     '.tcioe-sheet input:checked::after{transform:translateX(18px)}',
     'html.tcioe-dark .tcioe-sheet input:checked{background:#f3f4f6}',
@@ -125,9 +126,9 @@
     '.tcioe-mode svg{width:20px;height:20px}',
     'html.tcioe-notes .tcioe-mode,html.tcioe-editing .tcioe-mode,html.tcioe-front .tcioe-mode{display:none!important}',
     '@media (scripting: none){.tcioe-mode{display:none!important}}',
-    // The reminder clock: green ring when on.
-    '[aria-label="Reminder"][aria-pressed]{cursor:pointer;border:1.5px solid rgba(128,128,128,.35)!important}',
-    '[aria-label="Reminder"][aria-pressed="true"]{border-color:#16a34a!important;color:#16a34a!important}',
+    // The reminder clock: unlit when off, lit green when on.
+    '[aria-label="Reminder"][aria-pressed]{cursor:pointer;border:2.5px solid rgba(128,128,128,.22)!important;background:transparent!important;color:rgba(128,128,128,.6)!important}',
+    '[aria-label="Reminder"][aria-pressed="true"]{border-color:#16a34a!important;color:#22c55e!important;background:rgba(22,163,74,.2)!important;filter:none!important}',
     // The bug button follows the theme.
     '.bug-fab{background:#fff!important;color:#14161a!important;border:1px solid rgba(128,128,128,.35)!important}',
     'html.tcioe-dark .bug-fab{background:#1c1f26!important;color:#f3f4f6!important}'
@@ -275,6 +276,24 @@
     if (!mode.isConnected) document.body.appendChild(mode);
   }
 
+  // The name in the greeting can be changed, on this phone only; the portal is not told.
+  var NAME = 'tcioe.copy:name';
+  function greeting() {
+    var title = live('main h1')[0];
+    var text = title && ready(title) && title.firstChild;
+    var parts = text && text.nodeType === 3 && /^(Good \w+, )(.*)$/.exec(text.nodeValue);
+    if (!parts) return null;
+    if (text.tcioeShown !== text.nodeValue) text.tcioeName = parts[2];
+    return { text: text, hello: parts[1], portal: text.tcioeName };
+  }
+  function applyName() {
+    var found = location.pathname === '/dashboard' && greeting();
+    if (!found) return;
+    var value = found.hello + (localStorage.getItem(NAME) || found.portal);
+    if (found.text.nodeValue !== value) found.text.nodeValue = value;
+    found.text.tcioeShown = value;
+  }
+
   // The clock on "Up next" turns the 10 minute reminder on and off.
   function upNextClock() {
     var title = heading('main section h2', 'Up next');
@@ -293,7 +312,7 @@
     var clock = upNextClock();
     if (!clock || !clock.contains(event.target)) return;
     PortalApp.toggleReminders();
-    setTimeout(markClock, 100);
+    setTimeout(markClock, applyName, 100);
     setTimeout(markClock, 600);
   });
 
@@ -518,6 +537,22 @@
     sheet.innerHTML = '<div><header><span>Edit Home</span><button type="button" aria-label="Close">' + icon('<path d="M18 6 6 18M6 6l12 12"/>') + '</button></header></div>';
     var body = sheet.firstChild;
     body.querySelector('button').onclick = closeSheet;
+    var found = greeting();
+    if (found) {
+      body.appendChild(document.createElement('h4')).textContent = 'Name';
+      var name = body.appendChild(document.createElement('input'));
+      name.type = 'text';
+      name.maxLength = 24;
+      name.setAttribute('aria-label', 'Name shown in the greeting');
+      name.placeholder = found.portal;
+      name.value = localStorage.getItem(NAME) || '';
+      name.oninput = function () {
+        var value = name.value.trim();
+        if (value) localStorage.setItem(NAME, value);
+        else localStorage.removeItem(NAME);
+        applyName();
+      };
+    }
     parts.forEach(function (part) {
       if (part[2] !== group) {
         group = part[2];

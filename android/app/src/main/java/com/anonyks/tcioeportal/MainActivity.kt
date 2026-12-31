@@ -190,7 +190,6 @@ class MainActivity : Activity() {
 
     override fun onStop() {
         super.onStop()
-        dropMetricsFile()
         appLock.onStop()
     }
 
@@ -319,14 +318,8 @@ class MainActivity : Activity() {
 
     /** The web view's copies of pages grow without asking; past the limit they are fetched again. */
     private fun trimStorage() {
-        dropMetricsFile()
         val kept = File(cacheDir, "WebView").walk().filter { it.isFile }.sumOf { it.length() }
         if (kept > CACHE_LIMIT) web.clearCache(true)
-    }
-
-    /** A spare file the web view makes for its statistics, even when the app opts out of them. */
-    private fun dropMetricsFile() {
-        File(noBackupFilesDir, ".webview/BrowserMetrics-spare.pma").delete()
     }
 
     private fun back() {

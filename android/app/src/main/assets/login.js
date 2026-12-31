@@ -12,11 +12,11 @@
     // Without the college website around it: its header, footer and side column.
     on + ' header,' + on + ' footer,' + on + ' main>div>div+div,' + on + ' .bug-fab{display:none!important}',
     on + ' body,' + on + ' body>div>div,' + on + ' main{background:var(--l-bg)!important;color:var(--l-ink)!important}',
-    on + ' main{padding:68px 22px 20px!important}',
+    on + ' main{padding:68px 24px 20px!important}',
     on + ' main>div{display:block!important}',
     on + ' main>div>div:first-child,' + on + ' main>div>div:first-child div{background:transparent!important;border-color:var(--l-line)!important;box-shadow:none!important}',
     on + ' main>div>div:first-child,' + on + ' main>div>div:first-child>div{border:0!important;padding:0!important}',
-    on + ' main h1{font-size:34px!important;font-weight:800!important;letter-spacing:-.02em;color:var(--l-ink)!important}',
+    on + ' main h1{font-size:34px!important;font-weight:600!important;letter-spacing:-.02em;color:var(--l-ink)!important}',
     on + ' main p,' + on + ' main span,' + on + ' main li{color:var(--l-soft)!important}',
     on + ' main label,' + on + ' main a{color:var(--l-ink)!important}',
     on + ' main img{width:92px!important;height:auto!important}',
@@ -26,18 +26,18 @@
     on + ' main form:first-of-type button[type=submit]{background:var(--l-ink)!important;border-color:var(--l-ink)!important;color:var(--l-bg)!important}',
     on + ' main form:first-of-type button[type=submit] *{color:var(--l-bg)!important}',
     // Passkeys wait on the college listing this app.
-    on + ' main button[data-tcioe-soon]::after{content:"Soon";margin-left:8px;padding:2px 7px;border-radius:8px;background:#6b7280;color:#fff;font:700 10px/1.4 sans-serif}',
+    on + ' main button[data-tcioe-soon]::after{content:"Soon";margin-left:8px;padding:2px 8px;border-radius:8px;background:#6b7280;color:#fff;font:600 10px/1.4 sans-serif}',
     // Campus Single Sign-On, the second form, does not work at present.
-    on + ' main form:nth-of-type(2) button[type=submit]::after{content:"Broken";margin-left:8px;padding:2px 7px;border-radius:8px;background:#dc2626;color:#fff;font:700 10px/1.4 sans-serif}',
+    on + ' main form:nth-of-type(2) button[type=submit]::after{content:"Broken";margin-left:8px;padding:2px 8px;border-radius:8px;background:#dc2626;color:#fff;font:600 10px/1.4 sans-serif}',
     '.tcioe-top,.tcioe-gets,.tcioe-foot{display:none}',
     'html.tcioe-front[data-theme="dark"]{--l-bg:#000;--l-ink:#f3f4f6;--l-line:#2a2e37}',
     'html.tcioe-front{--l-bg:#fff;--l-ink:#14161a;--l-line:#e3e5ea}',
     // One bar for the app in place of the website's own name and sign-in row.
     'html.tcioe-front header>div:nth-child(2){height:60px;padding:0!important}',
     'html.tcioe-front header>div:nth-child(2)>*,html.tcioe-front .bug-fab{display:none!important}',
-    'html.tcioe-front .tcioe-top,' + on + ' .tcioe-top{display:flex;position:fixed;top:0;left:0;right:0;height:60px;padding:0 14px;align-items:center;gap:10px;z-index:60}',
+    'html.tcioe-front .tcioe-top,' + on + ' .tcioe-top{display:flex;position:fixed;top:0;left:0;right:0;height:60px;padding:0 12px;align-items:center;gap:8px;z-index:60}',
     'html.tcioe-front .tcioe-top{background:var(--l-bg)}',
-    '.tcioe-top b{flex:1;text-align:center;font:800 18px sans-serif;color:var(--l-ink);visibility:hidden;padding-right:50px}',
+    '.tcioe-top b{flex:1;text-align:center;font:600 18px sans-serif;color:var(--l-ink);visibility:hidden;padding-right:50px}',
     'html.tcioe-front .tcioe-top b{visibility:visible}',
     // Its picture-heavy sections stay on the website, so the app fetches and keeps far less.
     'html.tcioe-front #events,html.tcioe-front #gallery,html.tcioe-front #journal,html.tcioe-front #departments,html.tcioe-front #notices li:nth-child(n+4){display:none!important}',
@@ -47,7 +47,7 @@
     '.tcioe-top button{flex:none;width:40px;height:40px;border-radius:20px;border:1px solid var(--l-line);background:var(--l-bg);color:var(--l-ink);display:flex;align-items:center;justify-content:center;padding:0}',
     on + ' .tcioe-gets{display:flex;justify-content:center;gap:26px;margin:2px 0 26px}',
     '.tcioe-gets div{display:flex;flex-direction:column;align-items:center;gap:6px;font:600 11px sans-serif;color:var(--l-soft)}',
-    '.tcioe-gets svg{width:44px;height:44px;padding:11px;border-radius:22px;border:1px solid var(--l-line);color:var(--l-ink)}',
+    '.tcioe-gets svg{width:44px;height:44px;padding:12px;border-radius:22px;border:1px solid var(--l-line);color:var(--l-ink)}',
     on + ' .tcioe-foot{display:block;text-align:center;font:12px/1.5 sans-serif;color:var(--l-soft);padding:4px 30px 28px;background:var(--l-bg)}',
   ].join('');
   document.documentElement.appendChild(style);

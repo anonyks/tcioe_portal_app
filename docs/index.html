@@ -4,56 +4,59 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TCIOE Portal - unofficial student app for Thapathali Campus</title>
-<meta name="description" content="The Thapathali Campus student portal made to feel like a phone app: routine, reminders, notices and a to-do list. Unofficial, free and open source.">
+<meta name="description" content="Thapathali Campus student portal on your phone: routine, class reminders, notices and a to-do list. Unofficial, free and open source.">
 <meta property="og:title" content="TCIOE Portal">
-<meta property="og:description" content="Your campus, in your pocket. Unofficial student app for Android.">
+<meta property="og:description" content="Your routine, reminders and notices. Unofficial student app for Android.">
 <meta property="og:image" content="https://anonyks.github.io/tcioe_portal_app/img/banner.png">
 <meta property="og:url" content="https://anonyks.github.io/tcioe_portal_app/">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="img/logo.png">
 <style>
-  :root { --bg:#fff; --soft:#f6f7f8; --ink:#14161a; --dim:#5b6270; --line:#e5e7eb; --btn:#14161a; --btn-ink:#fff }
-  @media (prefers-color-scheme: dark) { :root { --bg:#0e1013; --soft:#15181d; --ink:#f3f4f6; --dim:#9ca3af; --line:#262a31; --btn:#f3f4f6; --btn-ink:#111 } }
+  :root { --bg:#fff; --ink:#14161a; --dim:#5b6270; --line:#e5e7eb; --btn:#14161a; --btn-ink:#fff; --live:#15803d }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0e1013; --ink:#f3f4f6; --dim:#9ca3af; --line:#262a31; --btn:#f3f4f6; --btn-ink:#111; --live:#4ade80 } }
   * { box-sizing:border-box }
   html { scroll-behavior:smooth }
-  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif }
-  a { color:inherit }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-variant-numeric:tabular-nums }
+  a { color:inherit; text-underline-offset:3px }
+  :focus-visible { outline:2px solid var(--ink); outline-offset:2px }
   .wrap { max-width:1040px; margin:0 auto; padding:0 24px }
-  nav { display:flex; align-items:center; gap:22px; height:68px; font-size:14px }
-  nav .brand { display:flex; align-items:center; gap:10px; margin-right:auto; font-weight:700; font-size:16px; text-decoration:none }
+  nav { display:flex; align-items:center; gap:24px; height:64px; font-size:14px }
   nav a { text-decoration:none; color:var(--dim) }
   nav a:hover { color:var(--ink) }
-  nav .brand { color:var(--ink) }
+  nav .brand { display:flex; align-items:center; gap:8px; margin-right:auto; color:var(--ink); font-weight:600; font-size:16px }
   .hero { display:grid; grid-template-columns:1.2fr 1fr; gap:48px; align-items:center; padding:48px 0 80px }
-  h1 { margin:0 0 14px; font-size:clamp(38px, 6vw, 62px); line-height:1.05; letter-spacing:-.03em }
-  h2 { margin:0 0 8px; font-size:30px; letter-spacing:-.02em }
-  h3 { margin:14px 0 4px; font-size:16px }
-  p.lead { margin:0 0 28px; font-size:19px; color:var(--dim); max-width:30em }
+  h1 { margin:0 0 16px; font-size:clamp(34px, 5vw, 52px); font-weight:600; line-height:1.12; letter-spacing:-.02em }
+  h2 { margin:0 0 8px; font-size:28px; font-weight:600; line-height:1.25 }
+  h3 { margin:0; font-size:16px; font-weight:600 }
+  p.lead { margin:0 0 32px; font-size:18px; color:var(--dim); max-width:28em }
   .actions { display:flex; flex-wrap:wrap; gap:12px }
-  .btn { display:inline-flex; align-items:center; gap:9px; padding:13px 22px; border-radius:999px; border:1px solid var(--line); text-decoration:none; font-weight:600; transition:transform .15s }
-  .btn:hover { transform:translateY(-1px) }
+  .btn { display:inline-flex; align-items:center; gap:8px; padding:12px 20px; border-radius:10px; border:1px solid var(--line); text-decoration:none; font-weight:500; transition:border-color .15s ease-out }
+  .btn:hover { border-color:var(--dim) }
+  .btn:active { transform:scale(.98) }
   .btn.main { background:var(--btn); color:var(--btn-ink); border-color:var(--btn) }
-  .small { margin-top:16px; font-size:13px; color:var(--dim) }
-  .phone { display:block; width:100%; border-radius:30px; border:1px solid var(--line); box-shadow:0 24px 60px rgba(0,0,0,.22) }
-  .hero .phone { max-width:300px; justify-self:center }
+  .small { margin:16px 0 0; font-size:13px; color:var(--dim) }
+  .phone { display:block; width:100%; border-radius:24px; border:1px solid var(--line) }
+  .hero .phone { max-width:288px; justify-self:center }
   section { padding:64px 0; border-top:1px solid var(--line) }
   section > .wrap > p { margin:0 0 32px; color:var(--dim) }
-  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(230px, 1fr)); gap:16px }
-  .card { padding:22px; border:1px solid var(--line); border-radius:18px; background:var(--soft) }
-  .card p { margin:0; color:var(--dim); font-size:14px }
-  svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round }
+  .day { margin:0; padding:0; list-style:none; border-top:1px solid var(--line) }
+  .day li { display:grid; grid-template-columns:128px 200px 1fr; gap:24px; padding:20px 0; border-bottom:1px solid var(--line); align-items:baseline }
+  .day time, .day .when { font-size:14px; color:var(--dim) }
+  .day .next .when { color:var(--live) }
+  .day p { margin:0; color:var(--dim) }
+  svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round }
   .shots { display:grid; grid-template-columns:repeat(4, minmax(0, 200px)); justify-content:center; gap:24px }
+  .shots .phone { border-radius:16px }
   figure { margin:0 }
-  figure .phone { box-shadow:none }
-  figcaption b { color:var(--ink) }
-  figcaption { margin-top:10px; font-size:13px; text-align:center; color:var(--dim) }
+  figcaption { margin-top:12px; font-size:13px; line-height:1.5; color:var(--dim) }
+  figcaption b { color:var(--ink); font-weight:600 }
   ol { padding-left:20px; max-width:36em }
-  details { border-bottom:1px solid var(--line); padding:14px 0 }
-  summary { cursor:pointer; font-weight:600 }
+  details { border-bottom:1px solid var(--line); padding:16px 0 }
+  summary { cursor:pointer; font-weight:500 }
   details p { margin:8px 0 0; color:var(--dim) }
-  code { display:block; overflow-wrap:anywhere; padding:12px 14px; border-radius:12px; background:var(--soft); border:1px solid var(--line); font-size:12px }
-  footer { padding:36px 0 56px; border-top:1px solid var(--line); font-size:13px; color:var(--dim) }
-  @media (max-width:760px) { .shots { grid-template-columns:repeat(2, minmax(0, 200px)) } .hero { grid-template-columns:1fr; padding-top:24px } nav a.hide { display:none } }
+  code { display:block; overflow-wrap:anywhere; padding:12px 16px; border-radius:8px; border:1px solid var(--line); font-size:12px }
+  footer { padding:32px 0 56px; border-top:1px solid var(--line); font-size:13px; color:var(--dim) }
+  @media (max-width:760px) { .shots { grid-template-columns:repeat(2, minmax(0, 200px)) } .hero { grid-template-columns:1fr; padding-top:24px } nav a.hide { display:none } .day li { grid-template-columns:104px 1fr; gap:4px 16px } .day p { grid-column:2 } }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior:auto } .btn { transition:none } }
 </style>
 </head>
@@ -68,13 +71,13 @@
   </nav>
   <header class="hero">
     <div>
-      <h1>Your campus, in your pocket.</h1>
-      <p class="lead">The Thapathali Campus student portal made to feel like a phone app, with your routine, class reminders, notices and a to-do list close at hand.</p>
+      <h1>Your TCIOE routine, reminders and notices on your phone</h1>
+      <p class="lead">Thapathali Campus student portal as a phone app, with a reminder before each class and your last pages ready while the portal loads</p>
       <div class="actions">
         <a class="btn main" href="https://github.com/anonyks/tcioe_portal_app/releases/latest/download/tcioe-portal.apk"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 11l5 5 5-5M5 21h14"/></svg>Download for Android</a>
         <a class="btn" href="https://github.com/anonyks/tcioe_portal_app/releases">All releases</a>
       </div>
-      <p class="small">Android 8 or newer. About 300 KB. Free and open source. An unofficial student project.</p>
+      <p class="small">Android 8 or newer, about 300 KB. Free, open source and unofficial</p>
     </div>
     <img class="phone" src="img/home-dark.jpg" alt="The app's Home screen showing the next class and a to-do list">
   </header>
@@ -84,14 +87,14 @@
   <div class="wrap">
     <h2>What it adds</h2>
     <p>The portal stays the source of everything. The app makes it quicker to use on a phone.</p>
-    <div class="grid">
-      <div class="card"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4"/></svg><h3>Made for phones</h3><p>Bottom bar, alerts, light and dark mode, and a Home screen you arrange yourself.</p></div>
-      <div class="card"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><h3>Class reminders</h3><p>A notification 10 minutes before each class, read from your own routine.</p></div>
-      <div class="card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h10M4 12h10M4 18h6M16 17l2 2 4-4"/></svg><h3>To-do list</h3><p>Due dates, reminders, repeats, priorities and steps. It stays on your phone.</p></div>
-      <div class="card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><h3>Kind to slow networks</h3><p>Your last saved pages show at once, then update when the portal answers.</p></div>
-      <div class="card"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6zM14 2v6h6M9 13h8M9 17h8"/></svg><h3>Campus notices</h3><p>Search and filter public notices, and read them without a connection.</p></div>
-      <div class="card"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><h3>Private</h3><p>No server, ads or analytics. Optional fingerprint lock. Sign-in stays with the college.</p></div>
-    </div>
+    <ul class="day">
+      <li class="next"><span class="when">10 min before</span><h3>Class reminders</h3><p>A notification for each class, read from your own routine</p></li>
+      <li><span class="when">While loading</span><h3>Saved pages</h3><p>Home, Routine, Results and Marks show their last copy until the portal answers</p></li>
+      <li><span class="when">Offline</span><h3>Campus notices</h3><p>Search and filter public notices, and read them without a connection</p></li>
+      <li><span class="when">Any time</span><h3>To-do list</h3><p>Due dates, reminders, repeats, priorities and steps, kept on your phone</p></li>
+      <li><span class="when">Your way</span><h3>Home screen</h3><p>Choose what it shows and switch between light and dark</p></li>
+      <li><span class="when">Private</span><h3>No server</h3><p>No ads or analytics, an optional app lock, and sign-in stays with the college</p></li>
+    </ul>
   </div>
 </section>
 
@@ -135,7 +138,7 @@
 
 <footer>
   <div class="wrap">
-    Unofficial student app. The Thapathali Campus name and logo belong to the campus.<br>
+    Unofficial student app. Thapathali Campus name and logo belong to the campus.<br>
     <a href="https://github.com/anonyks/tcioe_portal_app/blob/main/PRIVACY.md">Privacy</a> · <a href="https://github.com/anonyks/tcioe_portal_app/blob/main/LICENSE">MIT licence</a> · <a href="https://github.com/anonyks/tcioe_portal_app">Source code</a>
   </div>
 </footer>

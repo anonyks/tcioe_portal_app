@@ -3,15 +3,13 @@
 <img src="docs/img/banner.png" alt="TCIOE Portal, an unofficial student app for Android" width="100%">
 
 [![Latest release](https://img.shields.io/github/v/release/anonyks/tcioe_portal_app?label=release)](https://github.com/anonyks/tcioe_portal_app/releases/latest)
-[![Downloads](https://img.shields.io/github/downloads/anonyks/tcioe_portal_app/total)](https://github.com/anonyks/tcioe_portal_app/releases)
-![Android 8+](https://img.shields.io/badge/Android-8.0%2B-3ddc84)
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
 **[Download the APK](https://github.com/anonyks/tcioe_portal_app/releases/latest/download/tcioe-portal.apk)** · [Website](https://anonyks.github.io/tcioe_portal_app/) · [Changelog](CHANGELOG.md) · [Privacy](PRIVACY.md)
 
 </div>
 
-The [Thapathali Campus student portal](https://portal.tcioe.edu.np), made to feel like a phone app.
+Your [Thapathali Campus student portal](https://portal.tcioe.edu.np) routine, reminders and notices, in an Android app of about 300 KB.
 
 > **Unofficial.** A student project, not made or run by the campus. Sign-in and all student data stay with the college portal; the app changes how it looks and adds tools that live on your phone.
 
@@ -36,21 +34,14 @@ The [Thapathali Campus student portal](https://portal.tcioe.edu.np), made to fee
 
 ## Features
 
-**A phone layout for the portal**
-- Bottom bar for Home, Routine, Classroom and Notices; alerts and bug report at the top.
-- Light and dark mode, smooth page changes, pull to refresh.
-- Choose what Home shows, and the name it greets you by.
-
-**Built for a slow connection**
-- The last Home screen appears while the app starts.
-- Home, Routine, Results, Marks and alerts show their last saved copy while the live page loads.
-- Public notices stay readable offline, with search and filters by department and type.
-
-**Tools on your phone**
-- A reminder 10 minutes before each class.
-- A to-do list with due dates, reminders, repeats, priorities and steps.
-- Optional app lock using your fingerprint or screen lock.
-- Mail, Drive and Calendar links open in their own apps.
+| When | What | |
+| --- | --- | --- |
+| 10 min before | **Class reminders** | A notification for each class, read from your own routine |
+| While loading | **Saved pages** | Home, Routine, Results, Marks and alerts show their last copy until the portal answers |
+| Offline | **Campus notices** | Search and filter by department and type |
+| Any time | **To-do list** | Due dates, reminders, repeats, priorities and steps, kept on your phone |
+| Your way | **Home screen** | Choose what it shows, the name it greets you by, and light or dark |
+| Private | **No server** | No ads or analytics, an optional app lock, and sign-in stays with the college |
 
 ## Install
 
@@ -84,9 +75,10 @@ Open the `android` folder in Android Studio and press Run. Release builds need y
 | Path | What is there |
 | --- | --- |
 | `android/app/src/main/java` | The app: web view, reminders, notices, app lock, updates |
-| `android/app/src/main/assets` | The layout added to portal pages, the to-do list and the notices screen |
+| `android/app/src/main/assets` | What is added to portal pages (`portal/`, in order), the to-do list and the notices screen |
 | `docs` | Website and notes for the college IT team |
 | `ios` | An early iOS wrapper, not tested and not released |
+| `scripts/check.sh` | Syntax check of the page scripts |
 | `scripts/release.sh` | Builds the signed APK and publishes a release |
 
 ## Contributing
@@ -95,4 +87,4 @@ Bug reports and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md
 
 ## Credits and licence
 
-Code is under the [MIT licence](LICENSE). Uses AndroidX (Apache 2.0) and icon shapes from Lucide (ISC). The Thapathali Campus name and logo belong to the campus and are not covered by that licence.
+Code is under the [MIT licence](LICENSE). Uses AndroidX (Apache 2.0) and icon shapes from Lucide (ISC). Thapathali Campus name and logo belong to the campus and are not covered by that licence.

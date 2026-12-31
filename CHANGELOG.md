@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.36
+## 1.0
 First public release.
 
 ### The portal on a phone

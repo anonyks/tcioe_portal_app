@@ -95,7 +95,10 @@ class MainActivity : Activity() {
     private var toFront = false
 
     private val themeScript by lazy { if (Repair.plain(this)) "" else asset("theme.js") }
-    private val pageScript by lazy { if (Repair.plain(this)) PLAIN_FIXES else themeScript + asset("portal.js") + asset("login.js") + asset("todo.js") + asset("cache.js") }
+    private val pageScript by lazy { if (Repair.plain(this)) PLAIN_FIXES else themeScript + PORTAL.joinToString("") { asset("portal/$it.js") } + asset("login.js") + asset("todo.js") + asset("cache.js") }
+
+    // One script in parts, joined in this order. scripts/check.sh checks it the same way.
+    private val PORTAL = listOf("1-start", "2-styles", "3-alerts", "4-controls", "5-side-menu", "6-home", "7-pages")
 
     private fun asset(name: String) = assets.open(name).bufferedReader().use { it.readText() }
 

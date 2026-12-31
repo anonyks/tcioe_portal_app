@@ -16,3 +16,5 @@ Open an issue with the app version (About screen), phone model, Android version 
 
 ## Releasing (maintainer)
 Raise `versionCode` and `versionName` in `android/app/build.gradle.kts`, add the changes to `CHANGELOG.md`, commit and push, then run `scripts/release.sh`. Back up `~/.tcioe-portal/`: without that key, installed copies cannot be updated.
+
+Before a pull request that touches the page scripts, run `scripts/check.sh`.

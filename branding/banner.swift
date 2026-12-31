@@ -18,7 +18,7 @@ image("docs/img/logo.png").draw(in: NSRect(x: 84, y: 420, width: 112, height: 11
 func text(_ s: String, _ size: CGFloat, _ weight: NSFont.Weight, _ white: CGFloat, y: CGFloat) {
     s.draw(at: NSPoint(x: 80, y: y), withAttributes: [.font: NSFont.systemFont(ofSize: size, weight: weight), .foregroundColor: NSColor(white: white, alpha: 1)])
 }
-text("TCIOE Portal", 76, .bold, 0.97, y: 290)
-text("Your campus, in your pocket.", 34, .regular, 0.75, y: 230)
-text("Unofficial student app for Android", 24, .regular, 0.5, y: 130)
+text("TCIOE Portal", 72, .semibold, 0.97, y: 296)
+text("Routine, reminders and notices", 32, .regular, 0.75, y: 232)
+text("Unofficial student app for Android", 24, .regular, 0.5, y: 120)
 try! rep.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: "docs/img/banner.png"))

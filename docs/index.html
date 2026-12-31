@@ -42,9 +42,10 @@
   .card { padding:22px; border:1px solid var(--line); border-radius:18px; background:var(--soft) }
   .card p { margin:0; color:var(--dim); font-size:14px }
   svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round }
-  .shots { display:flex; gap:20px; overflow-x:auto; padding:4px 2px 26px; scroll-snap-type:x mandatory }
-  figure { flex:0 0 240px; margin:0; scroll-snap-align:start }
+  .shots { display:grid; grid-template-columns:repeat(4, minmax(0, 200px)); justify-content:center; gap:24px }
+  figure { margin:0 }
   figure .phone { box-shadow:none }
+  figcaption b { color:var(--ink) }
   figcaption { margin-top:10px; font-size:13px; text-align:center; color:var(--dim) }
   ol { padding-left:20px; max-width:36em }
   details { border-bottom:1px solid var(--line); padding:14px 0 }
@@ -52,7 +53,7 @@
   details p { margin:8px 0 0; color:var(--dim) }
   code { display:block; overflow-wrap:anywhere; padding:12px 14px; border-radius:12px; background:var(--soft); border:1px solid var(--line); font-size:12px }
   footer { padding:36px 0 56px; border-top:1px solid var(--line); font-size:13px; color:var(--dim) }
-  @media (max-width:760px) { .hero { grid-template-columns:1fr; padding-top:24px } nav a.hide { display:none } }
+  @media (max-width:760px) { .shots { grid-template-columns:repeat(2, minmax(0, 200px)) } .hero { grid-template-columns:1fr; padding-top:24px } nav a.hide { display:none } }
   @media (prefers-reduced-motion: reduce) { html { scroll-behavior:auto } .btn { transition:none } }
 </style>
 </head>
@@ -99,12 +100,10 @@
     <h2>Screens</h2>
     <p>Names and figures shown are placeholders.</p>
     <div class="shots">
-      <figure><img class="phone" loading="lazy" src="img/home-light.jpg" alt="Home in light mode"><figcaption>Light mode</figcaption></figure>
-      <figure><img class="phone" loading="lazy" src="img/routine.jpg" alt="Routine with today highlighted"><figcaption>Routine</figcaption></figure>
-      <figure><img class="phone" loading="lazy" src="img/menu.jpg" alt="Side menu with the Reminder and App lock switches"><figcaption>Side menu</figcaption></figure>
-      <figure><img class="phone" loading="lazy" src="img/notices.jpg" alt="Campus notices with filters"><figcaption>Notices</figcaption></figure>
-      <figure><img class="phone" loading="lazy" src="img/todo.jpg" alt="Task editor"><figcaption>New task</figcaption></figure>
-      <figure><img class="phone" loading="lazy" src="img/customise.jpg" alt="Edit Home"><figcaption>Edit Home</figcaption></figure>
+      <figure><img class="phone" loading="lazy" src="img/home-dark.jpg" alt="Home screen"><figcaption><b>Home</b><br>Next class, to-do list and the figures you choose</figcaption></figure>
+      <figure><img class="phone" loading="lazy" src="img/routine.jpg" alt="Weekly routine"><figcaption><b>Routine</b><br>The week as a list, with today highlighted</figcaption></figure>
+      <figure><img class="phone" loading="lazy" src="img/notices.jpg" alt="Campus notices"><figcaption><b>Notices</b><br>Search and filter public campus notices</figcaption></figure>
+      <figure><img class="phone" loading="lazy" src="img/menu.jpg" alt="Side menu"><figcaption><b>Side menu</b><br>Every portal page, plus Reminder and App lock</figcaption></figure>
     </div>
   </div>
 </section>

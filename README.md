@@ -17,16 +17,22 @@ The [Thapathali Campus student portal](https://portal.tcioe.edu.np), made to fee
 
 ## Screenshots
 
-| Home | Light | Routine |
-| :---: | :---: | :---: |
-| <img src="docs/img/home-dark.jpg" width="250" alt="Home in dark mode"> | <img src="docs/img/home-light.jpg" width="250" alt="Home in light mode"> | <img src="docs/img/routine.jpg" width="250" alt="Weekly routine with today highlighted"> |
-| **To-do** | **Edit Home** | **Notices** |
-| <img src="docs/img/todo.jpg" width="250" alt="Adding a task"> | <img src="docs/img/customise.jpg" width="250" alt="Choosing what Home shows"> | <img src="docs/img/notices.jpg" width="250" alt="Public campus notices"> |
+<table>
+<tr>
+<td align="center" width="25%"><img src="docs/img/home-dark.jpg" width="180" alt="Home screen"></td>
+<td align="center" width="25%"><img src="docs/img/routine.jpg" width="180" alt="Weekly routine"></td>
+<td align="center" width="25%"><img src="docs/img/notices.jpg" width="180" alt="Campus notices"></td>
+<td align="center" width="25%"><img src="docs/img/menu.jpg" width="180" alt="Side menu"></td>
+</tr>
+<tr>
+<td align="center" valign="top"><b>Home</b><br><sub>Next class, to-do list and the figures you choose</sub></td>
+<td align="center" valign="top"><b>Routine</b><br><sub>The week as a list, with today highlighted</sub></td>
+<td align="center" valign="top"><b>Notices</b><br><sub>Search and filter public campus notices</sub></td>
+<td align="center" valign="top"><b>Side menu</b><br><sub>Every portal page, plus Reminder and App lock</sub></td>
+</tr>
+</table>
 
-| **Side menu** | | |
-| <img src="docs/img/menu.jpg" width="250" alt="The portal's side menu with the Reminder and App lock switches"> | | |
-
-Names and figures in the screenshots are placeholders.
+<sub>Names and figures shown are placeholders.</sub>
 
 ## Features
 

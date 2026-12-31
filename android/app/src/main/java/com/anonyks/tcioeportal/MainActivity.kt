@@ -49,6 +49,7 @@ import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 
 private const val HOME = "https://portal.tcioe.edu.np/dashboard"
+private const val FRONT = "https://portal.tcioe.edu.np/"
 private const val PICK_FILE = 1
 
 // The one repair kept in plain website mode: in dark mode the portal draws its bug button
@@ -85,6 +86,7 @@ class MainActivity : Activity() {
     private lateinit var downloads: Downloads
     private var splash: View? = null
     private var holding = false
+    private var toFront = false
 
     private val themeScript by lazy { if (Repair.plain(this)) "" else asset("theme.js") }
     private val pageScript by lazy { if (Repair.plain(this)) PLAIN_FIXES else themeScript + asset("portal.js") + asset("login.js") }
@@ -416,6 +418,14 @@ class MainActivity : Activity() {
 
         override fun onPageCommitVisible(view: WebView, url: String) {
             if (view !== web) return
+            // Opening the app signed out lands on the bare sign-in page; start at the portal's
+            // home page instead, keeping the splash up until that is drawn.
+            val address = Uri.parse(url)
+            if (address.path == "/login" && address.getQueryParameter("callbackUrl") == "/dashboard") {
+                toFront = true
+                view.loadUrl(FRONT)
+                return
+            }
             // Add the app's layout with the first frame, so it does not pop in later.
             view.evaluateJavascript(pageScript, null)
             spinner.visibility = View.GONE
@@ -425,6 +435,10 @@ class MainActivity : Activity() {
         override fun onPageFinished(view: WebView, url: String) {
             if (view !== web) return
             view.evaluateJavascript(pageScript, null)
+            if (toFront && url == FRONT) {
+                toFront = false
+                view.clearHistory()
+            }
             // Going back from the dashboard must not walk into the finished sign-in pages.
             if (Uri.parse(url).path == "/dashboard") view.clearHistory()
             spinner.visibility = View.GONE

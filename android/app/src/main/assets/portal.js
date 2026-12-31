@@ -32,6 +32,11 @@
     '@media (scripting: none){.tcioe-bar,.tcioe-bell,.tcioe-edit,.tcioe-sheet,.bug-fab{display:none!important}}',
     // Tighter spacing on a phone, so a screen holds more. Sizes are in rem, so this scales them.
     'html.tcioe-phone{font-size:14px}',
+    // The fingerprint lock's switch: grey when off, green when on.
+    '.tcioe-toggle{flex:none;margin-left:auto;width:38px;height:22px;border-radius:11px;background:#9ca3af;position:relative;transition:background .2s}',
+    '.tcioe-toggle::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:9px;background:#fff;transition:left .2s}',
+    '[aria-checked="true"]>.tcioe-toggle{background:#16a34a}',
+    '[aria-checked="true"]>.tcioe-toggle::after{left:18px}',
     'html.tcioe-phone main>.flex-1{padding:14px 14px 20px!important}',
     'html.tcioe-phone main h1{font-size:22px!important;line-height:1.2}',
     'html.tcioe-phone main .mb-8{margin-bottom:14px}',
@@ -243,9 +248,11 @@
       lockSwitch.className = (helpRow || logOut).className;
       logOut.parentNode.insertBefore(lockSwitch, aboutSwitch);
     }
-    var label = 'Fingerprint lock: ' + (PortalApp.lockOn() ? 'on' : 'off');
-    if (lockSwitch.textContent !== label) {
-      lockSwitch.innerHTML = icon('<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>') + '<span>' + label + '</span>';
+    var state = String(PortalApp.lockOn());
+    if (lockSwitch.getAttribute('aria-checked') !== state) {
+      lockSwitch.setAttribute('role', 'switch');
+      lockSwitch.setAttribute('aria-checked', state);
+      lockSwitch.innerHTML = icon('<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>') + '<span>Fingerprint lock</span><i class="tcioe-toggle"></i>';
     }
   }
 
@@ -475,6 +482,21 @@
     event.stopPropagation();
   }, true);
 
+  // Passkeys work in the app once the college lists it. Until then, this is the way to add one.
+  var viaBrowser = document.createElement('button');
+  viaBrowser.type = 'button';
+  viaBrowser.textContent = 'Or add it in your browser';
+  viaBrowser.style.cssText = 'display:block;width:100%;margin-top:4px;padding:4px 16px 10px;text-align:right;font-size:12px;text-decoration:underline;opacity:.75;background:none;border:0;color:inherit';
+  viaBrowser.onclick = function () { PortalApp.openInBrowser(location.href); };
+  function passkeyInBrowser() {
+    var add = [].slice.call(document.querySelectorAll('main button')).filter(function (node) {
+      return node.textContent.trim() === 'Add a passkey';
+    })[0];
+    if (!add) { viaBrowser.remove(); return; }
+    var row = add.closest('form') || add.parentNode;
+    if (row.nextSibling !== viaBrowser) row.parentNode.insertBefore(viaBrowser, row.nextSibling);
+  }
+
   // The portal's service tiles open a new window. Its own pages are better in place, with the
   // bottom bar and theme; Google sign-in and other sites still get their own window.
   document.addEventListener('click', function (event) {
@@ -503,7 +525,7 @@
     if (document.readyState !== 'complete') return;
     // Each on its own, so a change to the portal that breaks one feature leaves the rest working.
     [function () { placeBell(document.getElementById('portal-activity-rail')); },
-      placeLockSwitch, placePencil, applyParts, allServices, preferList, markToday].forEach(safely);
+      placeLockSwitch, passkeyInBrowser, placePencil, applyParts, allServices, preferList, markToday].forEach(safely);
   }
 
   // The portal swaps pages without reloading, so keep checking what belongs on screen.

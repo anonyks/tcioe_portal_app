@@ -44,7 +44,7 @@
 <script>
 // This page is given the college website's own address, so it can read the public notice list
 // the same way the website does. It loads nothing else from there.
-var API = '/api/v1/public/notice-mod/notices', STEP = 15;
+var API = '/api/v1/public/notice-mod/notices', STEP = 8;
 if (Board.dark()) document.documentElement.className = 'dark';
 
 var DEPARTMENTS = [
@@ -60,7 +60,7 @@ var CODES = /\b(BCT|BEI|BEX|BCE|BAR|BME|BAM|BIE)\b/g;
 
 var course = Board.course();
 var view = course ? 'mine' : 'all', kind = '', words = '';
-var items = [], offset = 0, total = 0, run = 0, departmentIds = {};
+var cap = STEP, items = [], offset = 0, total = 0, run = 0, departmentIds = {};
 
 function $(id) { return document.getElementById(id); }
 function element(tag, text, className) {
@@ -136,7 +136,7 @@ function departmentQuery() {
 
 function load(older) {
   var mine = ++run;
-  if (!older) offset = 0;
+  if (!older) { offset = 0; cap = STEP; }
   $('more').hidden = true;
   $('state').textContent = older || items.length ? 'Loading…' : 'Checking for new notices…';
   var search = words ? '&search=' + encodeURIComponent(words) : '';
@@ -186,10 +186,10 @@ function card(item) {
 function draw(problem) {
   var list = $('list'), shown = items.filter(wanted);
   list.textContent = '';
-  shown.forEach(function (item) { list.appendChild(card(item)); });
+  shown.slice(0, cap).forEach(function (item) { list.appendChild(card(item)); });
   var about = view === 'mine' ? 'Campus notices and ' + course + ' notices' : '';
   $('state').textContent = problem || (shown.length ? about : 'Nothing here yet.');
-  $('more').hidden = !!problem || offset >= total;
+  $('more').hidden = !!problem || (shown.length <= cap && offset >= total);
 }
 
 function chips() {
@@ -231,7 +231,11 @@ function ask(open) {
   });
 }
 $('change').onclick = function () { ask($('ask').hidden); };
-$('more').onclick = function () { load(true); };
+$('more').onclick = function () {
+  var held = items.filter(wanted).length > cap;
+  cap += STEP;
+  if (held) draw(''); else load(true);
+};
 var typing;
 $('search').oninput = function () {
   clearTimeout(typing);

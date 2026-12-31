@@ -1,5 +1,6 @@
 package com.anonyks.tcioeportal
 
+import java.io.File
 import android.app.Activity
 import android.app.Dialog
 import android.app.DownloadManager
@@ -49,6 +50,7 @@ import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 
 private const val HOME = "https://portal.tcioe.edu.np/dashboard"
+private const val CACHE_LIMIT = 8L * 1024 * 1024
 private const val FRONT = "https://portal.tcioe.edu.np/"
 private const val PICK_FILE = 1
 
@@ -153,6 +155,7 @@ class MainActivity : Activity() {
             ) { back() }
         }
 
+        trimStorage()
         if (savedInstanceState == null || web.restoreState(savedInstanceState) == null) {
             web.loadUrl(HOME)
         }
@@ -313,6 +316,13 @@ class MainActivity : Activity() {
         }
     }
 
+    /** The web view's copies of pages grow without asking; past the limit they are fetched again. */
+    private fun trimStorage() {
+        File(noBackupFilesDir, ".webview/BrowserMetrics-spare.pma").delete()
+        val kept = File(cacheDir, "WebView").walk().filter { it.isFile }.sumOf { it.length() }
+        if (kept > CACHE_LIMIT) web.clearCache(true)
+    }
+
     private fun back() {
         // On the error screen, back means "take me Home" when something else failed to load.
         if (errorView.visibility == View.VISIBLE && web.url != HOME) {
@@ -380,6 +390,13 @@ class MainActivity : Activity() {
         /** True when the link was handed to another app, so the page must not also open it. */
         @JavascriptInterface
         fun openElsewhere(address: String): Boolean = openInApp(this@MainActivity, address)
+
+        /** For what only the browser can do, such as adding a passkey. */
+        @JavascriptInterface
+        fun openInBrowser(address: String) {
+            val url = Uri.parse(address)
+            if (url.scheme == "https" && isCollegeHost(url.host)) runOnUiThread { openOutside(url) }
+        }
 
         @JavascriptInterface
         fun reportProblem() = runOnUiThread { openOutside(Uri.parse(ISSUES)) }

@@ -27,7 +27,7 @@
     on + ' main form:first-of-type button[type=submit] *{color:var(--l-bg)!important}',
     // Campus Single Sign-On, the second form, does not work at present.
     on + ' main form:nth-of-type(2) button[type=submit]::after{content:"Broken";margin-left:8px;padding:2px 7px;border-radius:8px;background:#dc2626;color:#fff;font:700 10px/1.4 sans-serif}',
-    '.tcioe-top,.tcioe-gets,.tcioe-foot,.tcioe-hint{display:none}',
+    '.tcioe-top,.tcioe-gets,.tcioe-foot{display:none}',
     'html.tcioe-front[data-theme="dark"]{--l-bg:#000;--l-ink:#f3f4f6;--l-line:#2a2e37}',
     'html.tcioe-front{--l-bg:#fff;--l-ink:#14161a;--l-line:#e3e5ea}',
     // One bar for the app in place of the website's own name and sign-in row.
@@ -37,6 +37,8 @@
     'html.tcioe-front .tcioe-top{background:var(--l-bg)}',
     '.tcioe-top b{flex:1;text-align:center;font:800 18px sans-serif;color:var(--l-ink);visibility:hidden;padding-right:50px}',
     'html.tcioe-front .tcioe-top b{visibility:visible}',
+    // Its picture-heavy sections stay on the website, so the app fetches and keeps far less.
+    'html.tcioe-front #events,html.tcioe-front #gallery,html.tcioe-front #journal,html.tcioe-front #departments,html.tcioe-front #notices li:nth-child(n+4){display:none!important}',
     // The home page has no dark look of its own. Its photo, footer and blue panel already are dark.
     'html.tcioe-front[data-theme="dark"] header,html.tcioe-front[data-theme="dark"] body>div>div{background:#000!important}',
     'html.tcioe-front[data-theme="dark"] section:not(:first-of-type):not([class*="bg-primary"]),html.tcioe-front[data-theme="dark"] section:not(:first-of-type):not([class*="bg-primary"]) img{filter:invert(.93) hue-rotate(180deg)}',
@@ -45,7 +47,6 @@
     '.tcioe-gets div{display:flex;flex-direction:column;align-items:center;gap:6px;font:600 11px sans-serif;color:var(--l-soft)}',
     '.tcioe-gets svg{width:44px;height:44px;padding:11px;border-radius:22px;border:1px solid var(--l-line);color:var(--l-ink)}',
     on + ' .tcioe-foot{display:block;text-align:center;font:12px/1.5 sans-serif;color:var(--l-soft);padding:4px 30px 28px;background:var(--l-bg)}',
-    on + ' .tcioe-hint{display:block;font:12px/1.5 sans-serif;color:var(--l-soft);text-align:center;margin-top:10px}'
   ].join('');
   document.documentElement.appendChild(style);
 
@@ -88,7 +89,6 @@
     ['Notices', '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a2 2 0 0 0 3.4 0"/>']
   ].map(function (entry) { return '<div>' + icon(entry[1]) + entry[0] + '</div>'; }).join(''));
   var foot = make('p', 'tcioe-foot', 'Unofficial student app');
-  var hint = make('p', 'tcioe-hint', "Passkeys don't work in this app yet.");
 
   function set(node, text) {
     if (node && node.textContent !== text) node.textContent = text;
@@ -109,9 +109,6 @@
     if (document.readyState !== 'complete') return;
     if (top.parentNode !== document.body) document.body.appendChild(top);
     if (front) return;
-    var passkey = [].slice.call(document.querySelectorAll('main button')).filter(function (b) { return /passkey/i.test(b.textContent); })[0];
-    if (passkey && passkey.nextElementSibling !== hint) passkey.parentNode.insertBefore(hint, passkey.nextElementSibling);
-    if (!passkey) hint.remove();
     // The welcome belongs to the first step only.
     if (location.pathname !== '/login') {
       gets.remove();

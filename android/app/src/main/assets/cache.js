@@ -17,7 +17,8 @@
     '.tcioe-line::after{content:"";position:absolute;top:0;bottom:0;left:0;width:30%;background:linear-gradient(90deg,transparent,currentColor,transparent);animation:tcioe-slide 1.1s ease-in-out infinite}',
     '@keyframes tcioe-slide{from{transform:translateX(-100%)}to{transform:translateX(334%)}}',
     // Says so without covering anything that can be pressed.
-    '.tcioe-offline{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);z-index:40;pointer-events:none;white-space:nowrap;padding:6px 14px;border:1px solid rgba(128,128,128,.4);border-radius:999px;font:600 12px sans-serif;background:#fff;color:#14161a}',
+    '.tcioe-offline{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);z-index:40;pointer-events:none;width:max-content;max-width:86vw;box-sizing:border-box;text-align:center;padding:7px 15px;border:1px solid rgba(128,128,128,.4);border-radius:18px;font:600 12px/1.45 sans-serif;background:#fff;color:#14161a}',
+    '.tcioe-offline small{display:block;font:400 11px/1.45 sans-serif;opacity:.7}',
     'html.tcioe-dark .tcioe-offline{background:#111;color:#f3f4f6}',
     '@media (scripting: none){.tcioe-copy,.tcioe-line,.tcioe-offline{display:none!important}}'
   ].join('');
@@ -105,6 +106,30 @@
   // The portal's own services fail at times and it says so on the page. Such a page is never
   // kept, so the last good copy survives.
   var FAILED = /could(n't| not) load|is unreachable|routine unavailable|request failed \(\d{3}\)/i;
+  // What actually failed: the last request the portal made that came back with an error.
+  var fault = null;
+  if (window.PerformanceObserver) {
+    new PerformanceObserver(function (list) {
+      list.getEntries().forEach(function (entry) {
+        if (!/fetch|xmlhttprequest/.test(entry.initiatorType) || !(entry.responseStatus >= 400)) return;
+        var url = new URL(entry.name, location.href);
+        if (url.search.indexOf('_rsc=') >= 0) return;
+        fault = { page: location.pathname, status: entry.responseStatus, what: url.pathname.replace(/^\/(api\/)?/, ''), at: new Date() };
+      });
+    }).observe({ type: 'resource', buffered: true });
+  }
+  var KINDS = { 401: 'not signed in', 403: 'not allowed', 404: 'not found', 500: 'server error', 502: 'server not responding', 503: 'service unavailable', 504: 'server timed out' };
+  // The error in full: the status and what was asked for, or else the portal's own sentence.
+  function reason(main) {
+    if (fault && fault.page === location.pathname) {
+      return 'Error ' + fault.status + (KINDS[fault.status] ? ', ' + KINDS[fault.status] : '') + ' · ' + fault.what +
+        ' · ' + fault.at.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    }
+    var walk = document.createTreeWalker(main, NodeFilter.SHOW_TEXT), text;
+    while ((text = walk.nextNode())) if (FAILED.test(text.nodeValue)) return text.nodeValue.trim();
+    return '';
+  }
+
   var verdict = null, judged = null;
   function failed(main) {
     // Kept per element: a swapped page brings a new one, which has to be read afresh.
@@ -170,14 +195,19 @@
     if (note) note.remove();
     drop();
   }
-  function say(text) {
+  function say(text, detail) {
     if (!document.body) return;
     if (!note) {
       note = document.createElement('div');
       note.className = 'tcioe-offline';
       note.setAttribute('role', 'status');
     }
-    note.textContent = text;
+    var both = text + '\n' + (detail || '');
+    if (note.said !== both) {
+      note.said = both;
+      note.textContent = text;
+      if (detail) note.appendChild(document.createElement('small')).textContent = detail;
+    }
     if (!note.isConnected) document.body.appendChild(note);
   }
   window.tcioeNet = function (works) {
@@ -264,23 +294,22 @@
     }
     // Home is left alone: only a part of it fails, and the rest of it still works.
     if (main && !loading && path !== '/dashboard' && PAGES.indexOf(path) >= 0 && failed(main)) {
+      var why = reason(main);
       var old = stored(path);
       if (old && !FAILED.test(old.html)) {
         drop();
         cover(old, path, main.getBoundingClientRect());
         held = under = path;
         broken = true;
-        say("Portal can't load this - saved copy");
+        say('College portal error - showing saved copy', why);
         return;
       }
     }
     // Online, yet the page says it could not load: that is the portal, and worth saying.
-    var sick = !!main && !shown && !held && path !== '/dashboard' && failed(main) && online();
-    if (sick !== ill) {
-      ill = sick;
-      if (sick) say("The college portal isn't loading this right now");
-      else if (note && !held && online()) note.remove();
-    }
+    var sick = !!main && !shown && !held && failed(main) && online();
+    if (sick) say('College portal error', reason(main));
+    else if (ill && note && !held && online()) note.remove();
+    ill = sick;
     if (shown && (path !== shownPath || (!loading && main && complete(main)))) drop();
     if (line && !shown && !loading) drop();
     if (note && !shown && !held && !ill && online()) note.remove();

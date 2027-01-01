@@ -114,6 +114,8 @@ class MainActivity : Activity() {
     private lateinit var refresh: SwipeRefreshLayout
     private lateinit var errorView: FrameLayout
     private var retried = false
+    /** What went wrong with the last page, in plain words. */
+    private var failure: String? = null
     private var network: ConnectivityManager.NetworkCallback? = null
     private var internet = false
     private var onScreen = false
@@ -612,6 +614,7 @@ class MainActivity : Activity() {
             if (++crashes <= 2) reload()
             else {
                 failedUrl = web.url
+                failure = "The portal's page keeps stopping with a script error."
                 showError()
             }
         }
@@ -810,6 +813,7 @@ class MainActivity : Activity() {
         override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, response: WebResourceResponse) {
             if (view !== web || !request.isForMainFrame || response.statusCode < 500) return
             serverError = true
+            failure = "The college server answered with error ${response.statusCode}."
             view.alpha = 0f
             failedUrl = request.url.toString()
             refresh.isRefreshing = false
@@ -828,6 +832,14 @@ class MainActivity : Activity() {
                 return
             }
             failedUrl = request.url.toString()
+            failure = when (error.errorCode) {
+                ERROR_TIMEOUT -> "The connection to the college server timed out."
+                ERROR_HOST_LOOKUP -> "The portal's address could not be found."
+                ERROR_CONNECT -> "The college server refused the connection."
+                ERROR_FAILED_SSL_HANDSHAKE -> "A secure connection could not be made."
+                else -> "The connection failed: " +
+                    error.description.toString().removePrefix("net::ERR_").replace('_', ' ').lowercase() + "."
+            }
             refresh.isRefreshing = false
             hideSplash()
             // One quiet second try first: most failures are a single dropped request.
@@ -911,7 +923,7 @@ class MainActivity : Activity() {
             statusScreen(
                 this, look, R.drawable.ic_offline,
                 if (online) "Couldn't reach the portal" else "You're offline",
-                (if (online) "The college server did not answer. It usually works on a second try."
+                (if (online) "${failure ?: "The college server did not answer."} It usually works on a second try."
                 else "The page will load by itself when the connection is back."),
                 "Try again" to {
                     tapped = true

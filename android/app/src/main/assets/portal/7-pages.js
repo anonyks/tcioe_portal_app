@@ -83,13 +83,11 @@
       Object.keys(node).some(function (key) { return key.indexOf('__reactFiber') === 0; }));
   }
   window.tcioeReady = ready;
-  // The phone layout resizes everything, so it goes on before the first frame, not a tick later.
+  // Decided by the screen's width alone: the portal hides its menu button behind its placeholders
+  // while loading, and the bottom bar must not go with it.
   function phone() {
-    var menu = document.querySelector('[aria-label="Open navigation"]');
     var signedOut = /^\/($|login|forgot-password)/.test(location.pathname);
-    // Until the portal has drawn its menu button, go by the screen's width.
-    document.documentElement.classList.toggle('tcioe-phone',
-      menu ? !!menu.offsetParent : !signedOut && innerWidth < 1024);
+    document.documentElement.classList.toggle('tcioe-phone', !signedOut && innerWidth < 1024);
   }
   function place() {
     phone();
@@ -100,10 +98,6 @@
 
   // The portal swaps pages without reloading, so keep checking what belongs on screen.
   function update() {
-    // The portal rebuilds its page as it loads and can drop what was added to it: put it back.
-    [bar, scrim, sheet].forEach(function (node) {
-      if (!node.isConnected) document.documentElement.appendChild(node);
-    });
     var rail = document.getElementById('portal-activity-rail');
     if (alertsChanged) { alertsChanged = false; keepAlerts(rail); }
     if (!rail && !savedAlerts.isConnected) closeNotes();
@@ -124,6 +118,14 @@
   document.documentElement.appendChild(bar);
   document.documentElement.appendChild(scrim);
   document.documentElement.appendChild(sheet);
+  // The portal rebuilds its page as it loads, which can drop the bar, its styles or the class that
+  // shows it. Put them back at once, before that is ever painted.
+  new MutationObserver(function () {
+    [style, bar, scrim, sheet].forEach(function (node) {
+      if (!node.isConnected) document.documentElement.appendChild(node);
+    });
+    phone();
+  }).observe(document.documentElement, { childList: true, attributes: true, attributeFilter: ['class'] });
 
   // Put the app's controls in as soon as the portal draws its own, not on the next tick.
   var prefetched = false;

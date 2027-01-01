@@ -68,7 +68,10 @@
         if (head) items.push({ head: head });
         head = '';
         links++;
-        items.push({ path: link.getAttribute('href'), label: text, icon: picture.innerHTML });
+        var item = { path: link.getAttribute('href'), label: text, icon: picture.innerHTML };
+        var add = besides(link);
+        if (add) item.add = add.getAttribute('aria-label') || 'Add';
+        items.push(item);
       } else if (!node.firstElementChild && text.length > 1 && text.length < 30) {
         if (links) head = text; else title = text;
       }
@@ -79,6 +82,13 @@
     PortalApp.sideMenu(json);
   }
 
+  // An icon button sharing a row with one link, like the "+" beside Classroom.
+  function besides(link) {
+    var row = link.parentNode;
+    if (row.querySelectorAll('a[href]').length !== 1) return null;
+    var button = row.querySelector('button');
+    return button && button.textContent.trim().length < 2 ? button : null;
+  }
   function asideControl(match) {
     return [].filter.call(document.querySelectorAll('aside a, aside button'), match)[0];
   }
@@ -87,6 +97,12 @@
     var link = asideControl(function (node) { return node.getAttribute('href') === path; });
     if (link) link.click();
     return !!link;
+  };
+  window.tcioeAdd = function (path) {
+    var link = asideControl(function (node) { return node.getAttribute('href') === path; });
+    var button = link && besides(link);
+    if (button) button.click();
+    return !!button;
   };
   // Signing out is the portal's to do; the app only presses its button.
   window.tcioeLogOut = function () {

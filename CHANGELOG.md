@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- The side menu fits on one screen, and has the + beside Classroom again.
 - If the portal's page crashes with "Application error", the app loads it again by itself.
 - The offline screen no longer shows an error code, and Home is saved for offline even when one of its parts is down.
 - The app draws the side menu itself, so the same menu opens at once whether the portal is quick, slow or unreachable. It replaces the stand-in menu and the Settings card.

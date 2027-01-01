@@ -4,20 +4,22 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
 <style>
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none}
-  html,body{height:100%;overflow:hidden;font:15px/1.3 system-ui,sans-serif;background:transparent}
+  html,body{height:100%;overflow:hidden;font:14px/1.3 system-ui,sans-serif;background:transparent}
   body{--page:#fff;--ink:#14161a;--muted:#5f6673;--press:rgba(128,128,128,.14);color:var(--ink)}
   body.dark{--page:#0b0b0d;--ink:#f3f4f6;--muted:#9ca3af}
   #shade{position:fixed;inset:0;background:rgba(0,0,0,.55);opacity:0;transition:opacity .18s}
   nav{position:fixed;top:0;bottom:0;left:0;width:min(82%,320px);display:flex;flex-direction:column;background:var(--page);transform:translateX(-100%);transition:transform .22s cubic-bezier(.2,.8,.2,1)}
   .open #shade{opacity:1}
   .open nav{transform:none}
-  header{display:flex;align-items:center;gap:12px;padding:16px 12px 12px 20px;font-size:19px;font-weight:700}
+  header{display:flex;align-items:center;gap:12px;padding:12px 12px 8px 20px;font-size:18px;font-weight:700}
   header img{width:32px;height:32px}
   header button{margin-left:auto;width:36px;height:36px;justify-content:center;padding:0}
   #list{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:0 10px 12px}
   #foot{padding:4px 10px 10px}
-  h2{margin:20px 0 6px;padding:0 10px;font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
-  button{display:flex;align-items:center;gap:14px;width:100%;min-height:40px;padding:8px 10px;border:0;border-radius:12px;background:none;color:var(--muted);font:inherit;text-align:left}
+  h2{margin:13px 0 3px;padding:0 10px;font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+  button{display:flex;align-items:center;gap:14px;width:100%;min-height:36px;padding:6px 10px;border:0;border-radius:12px;background:none;color:var(--muted);font:inherit;text-align:left}
+  .pair{display:flex;align-items:center}
+  .pair>button:last-child{flex:none;justify-content:center;width:36px;padding:0}
   button:active{background:var(--press)}
   button.on{background:var(--press);color:var(--ink);font-weight:600}
   button.off{opacity:.35}
@@ -35,6 +37,7 @@
 </nav>
 <script>
   var ICONS = {
+    add: '<path d="M12 5v14M5 12h14"/>',
     close: '<path d="M18 6 6 18M6 6l12 12"/>',
     page: '<path d="M5 3h10l4 4v14H5z"/><path d="M9 12h6M9 16h6"/>',
     alerts: '<rect x="6" y="3" width="12" height="18" rx="2.5"/><path d="M10 7h4"/>',
@@ -100,7 +103,14 @@
       var button = row(item.icon || ICONS.page, item.label, function () { leave(function () { Menu.open(item.path); }); });
       if (item.path === data.current) button.className = 'on';
       if (item.off) button.className = 'off';
-      (/^Help/.test(item.label) ? foot : list).appendChild(button);
+      var into = /^Help/.test(item.label) ? foot : list;
+      if (!item.add) { into.appendChild(button); return; }
+      // The portal's own "+" beside this page, such as for joining a class.
+      var pair = into.appendChild(document.createElement('div'));
+      pair.className = 'pair';
+      pair.appendChild(button);
+      var more = pair.appendChild(row(ICONS.add, '', function () { leave(function () { Menu.open('add:' + item.path); }); }));
+      more.setAttribute('aria-label', item.add);
     });
     list.appendChild(document.createElement('h2')).textContent = 'App';
     list.appendChild(toggle('alerts', 'Alert pop-ups', data.alerts));

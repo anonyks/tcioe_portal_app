@@ -21,6 +21,8 @@ fun showAssetPage(
     val dialog = Dialog(activity, android.R.style.Theme_DeviceDefault_DayNight)
     val page = WebView(activity)
     page.settings.javaScriptEnabled = true
+    // The portal's pages show no scrollbar, so the app's own do not either.
+    page.isVerticalScrollBarEnabled = false
     page.addJavascriptInterface(bridge(dialog, page), name)
     dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
     val frame = FrameLayout(activity)

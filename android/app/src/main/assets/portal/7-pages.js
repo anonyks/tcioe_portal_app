@@ -145,6 +145,28 @@
     safely(fetchAhead);
   });
 
+  // The portal's typeface, kept on the phone once so the app's own Notices page can use it too.
+  function keepFont() {
+    if (!window.PortalApp || !PortalApp.needsFont || !PortalApp.needsFont()) return;
+    [].forEach.call(document.styleSheets, function (sheet) {
+      try {
+        [].forEach.call(sheet.cssRules, function (rule) {
+          // The face for plain Latin letters of the family the portal is set in.
+          var url = rule.type === 5 && /Plus Jakarta/.test(rule.style.fontFamily) &&
+            /U\+0{0,3}0?-0{0,2}FF/i.test(rule.style.getPropertyValue('unicode-range')) &&
+            /url\("?([^")]+)/.exec(rule.style.getPropertyValue('src'));
+          if (url) fetch(new URL(url[1], sheet.href || location.href)).then(function (reply) { return reply.ok ? reply.blob() : null; }).then(function (blob) {
+            if (!blob) return;
+            var reader = new FileReader();
+            reader.onload = function () { PortalApp.saveFont(String(reader.result).split(',')[1]); };
+            reader.readAsDataURL(blob);
+          });
+        });
+      } catch (e) {}
+    });
+  }
+  setTimeout(keepFont, 5000);
+
   // The portal changes page without reloading: react at once.
   var lastPath = location.pathname;
   function moved() {

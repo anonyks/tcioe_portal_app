@@ -4,22 +4,27 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
-  :root { --bg:#fff; --card:#fff; --ink:#14161a; --soft:#5f6673; --line:#e5e7eb }
-  .dark { --bg:#000; --card:#141518; --ink:#f3f4f6; --soft:#9ca3af; --line:#2a2e37 }
+  :root { --rule:#e5e7eb; --bg:#fff; --card:#fff; --ink:#14161a; --soft:#5f6673; --line:#e5e7eb }
+  .dark { --rule:#1f1f1f; --bg:#000; --card:#141518; --ink:#f3f4f6; --soft:#9ca3af; --line:#2a2e37 }
   * { box-sizing:border-box; margin:0; -webkit-tap-highlight-color:transparent }
-  body { background:var(--bg); color:var(--ink); font:15px/1.45 sans-serif; padding-bottom:82px }
+  body { background:var(--bg); color:var(--ink); font:15px/1.45 Portal, sans-serif; padding-bottom:82px }
   .top { position:sticky; top:0; z-index:2; background:var(--bg); border-bottom:1px solid var(--line); padding-bottom:8px }
-  header { display:flex; align-items:center; gap:2px; height:56px; padding:0 10px; border-bottom:1px solid var(--line); margin-bottom:8px }
-  h1 { flex:1; font-size:17px; margin-left:10px }
-  button { font:600 13px sans-serif; color:var(--ink); background:none; border:1px solid var(--line); border-radius:18px; padding:8px 12px; white-space:nowrap }
+  header { display:flex; align-items:center; gap:2px; height:57px; padding:0 10px 0 12px; border-bottom:1px solid var(--rule); margin-bottom:8px }
+  h1 { flex:1; font-size:13.5px; font-weight:700; margin-left:9px }
+  button { font:600 13px Portal, sans-serif; color:var(--ink); background:none; border:1px solid var(--line); border-radius:18px; padding:8px 12px; white-space:nowrap }
   button.on { background:var(--ink); color:var(--bg); border-color:var(--ink) }
-  header button { width:36px; height:36px; padding:0; border:0; display:flex; align-items:center; justify-content:center; color:var(--soft) }
+  header button { width:36px; height:36px; padding:0; border:0; display:flex; align-items:center; justify-content:center; color:#6b7280 }
+  header button:first-child { width:31px; height:31px }
+  header button:first-child svg { width:18px; height:18px }
+  header svg { width:20px; height:20px }
+  .dark header button { color:#9ca3af }
+  .dark header button:first-child { color:#8f8f8f }
   nav { position:fixed; left:0; right:0; bottom:0; height:62px; z-index:3; display:flex; background:var(--bg); border-top:1px solid rgba(128,128,128,.25) }
   nav button { flex:1; border:0; border-radius:0; padding:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; font-weight:600; font-size:11px; color:#4b5563 }
   nav button.on { background:none; color:#14161a }
   .dark nav button { color:#8b919c }
   .dark nav button.on { color:#fff }
-  input { display:block; width:calc(100% - 24px); margin:0 12px 8px; padding:8px 12px; font:14px sans-serif; color:var(--ink); background:var(--card); border:1px solid var(--line); border-radius:20px; outline:none }
+  input { display:block; width:calc(100% - 24px); margin:0 12px 8px; padding:8px 12px; font:14px Portal, sans-serif; color:var(--ink); background:var(--card); border:1px solid var(--line); border-radius:20px; outline:none }
   .chips { display:flex; gap:8px; overflow-x:auto; padding:0 12px; scrollbar-width:none }
   .chips::-webkit-scrollbar { display:none }
   .chips + .chips { margin-top:8px }
@@ -64,6 +69,10 @@
 // the same way the website does. It loads nothing else from there.
 var API = '/api/v1/public/notice-mod/notices', STEP = 8;
 if (Board.dark()) document.documentElement.className = 'dark';
+// The same typeface as the portal's pages.
+var face = Board.font();
+if (face) document.head.appendChild(document.createElement('style')).textContent =
+  '@font-face { font-family:Portal; font-weight:200 800; src:url(data:font/woff2;base64,' + face + ') format("woff2") }';
 
 var DEPARTMENTS = [
   ['Electronics', 'Electronics & Computer', ['BCT', 'BEI', 'BEX']],

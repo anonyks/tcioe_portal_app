@@ -4,6 +4,8 @@ import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
+import android.util.Base64
+import java.io.File
 import android.widget.Toast
 import android.app.Dialog
 import android.content.Context
@@ -23,6 +25,17 @@ class NoticeBoard(
     /** A press on the header or bottom bar: "menu", "alerts", "report" or a portal path. */
     private val go: (String) -> Unit,
 ) {
+    companion object {
+        /** The portal's typeface, as the portal page handed it over. */
+        fun font(context: Context) = File(context.filesDir, "portal.woff2")
+
+        fun keepFont(context: Context, base64: String) {
+            if (base64.length > 700_000) return
+            val bytes = runCatching { Base64.decode(base64, Base64.DEFAULT) }.getOrNull() ?: return
+            if (String(bytes.copyOf(4), Charsets.US_ASCII) == "wOF2") font(context).writeBytes(bytes)
+        }
+    }
+
     private val saved = activity.getSharedPreferences("notices", Context.MODE_PRIVATE)
     private lateinit var dialog: Dialog
 
@@ -55,6 +68,10 @@ class NoticeBoard(
 
         @JavascriptInterface
         fun dark(): Boolean = dark
+
+        @JavascriptInterface
+        fun font(): String =
+            font(activity).let { if (it.exists()) Base64.encodeToString(it.readBytes(), Base64.NO_WRAP) else "" }
 
         @JavascriptInterface
         fun nav(to: String) = activity.runOnUiThread { go(to) }

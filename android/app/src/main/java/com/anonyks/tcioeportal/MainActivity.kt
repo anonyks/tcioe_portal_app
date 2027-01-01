@@ -635,6 +635,12 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun online(): Boolean = internetWorks()
 
+        @JavascriptInterface
+        fun needsFont(): Boolean = !NoticeBoard.font(this@MainActivity).exists()
+
+        @JavascriptInterface
+        fun saveFont(base64: String) = NoticeBoard.keepFont(this@MainActivity, base64)
+
         /** The portal's page crashed: load it again, twice a minute at most. */
         @JavascriptInterface
         fun crashed(cause: String) = runOnUiThread {

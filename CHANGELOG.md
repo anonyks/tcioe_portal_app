@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Starting the app shows Home's picture at once, the picture leaves within seconds, and tapping it no longer opens the menu.
 - In the side menu the app's rows stay at the bottom, Classroom has its + mark, and Classroom's own entries show while you are in Classroom.
 - If the portal's page crashes with "Application error", the app loads it again by itself.
 - The offline screen no longer shows an error code, and Home is saved for offline even when one of its parts is down.

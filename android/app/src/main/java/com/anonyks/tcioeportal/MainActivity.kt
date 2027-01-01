@@ -182,12 +182,20 @@ class MainActivity : Activity() {
         root.addView(refresh)
         root.addView(errorView)
         root.addView(spinner, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
-        startup = Startup(this) {
-            menuPath = null
-            sideMenu.show()
+        startup = Startup(this) { what ->
+            when {
+                what == "menu" -> {
+                    menuPath = null
+                    sideMenu.show()
+                }
+                what == "notices" -> showNotices()
+                // The picture is of Home already; other pages have their kept copy to offer.
+                what == "/dashboard" || !savedPages.open(what) -> say("Still loading")
+            }
         }
         if (savedInstanceState == null) startup.show(root)
-        if (savedInstanceState == null) showSplash(root)
+        // With Home's picture there is nothing to wait for: it is drawn at once, not the logo.
+        if (savedInstanceState == null && !startup.showing) showSplash(root)
         keepClearOfSystemBars(root)
         setContentView(root)
 
@@ -738,6 +746,7 @@ class MainActivity : Activity() {
         }
 
         override fun onPageCommitVisible(view: WebView, url: String) {
+            if (view === web) startup.pageArrived()
             if (view !== web) return
             val path = Uri.parse(url).path.orEmpty()
             if (path == "/" || path.startsWith("/login")) startup.forget()

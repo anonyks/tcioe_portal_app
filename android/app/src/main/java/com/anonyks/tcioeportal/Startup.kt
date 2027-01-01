@@ -6,22 +6,36 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.net.Uri
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebView
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.ProgressBar
+import android.widget.Toast
 import java.io.File
 
 /**
  * The portal can take many seconds to send its first byte. A picture of Home as it was left
  * stands in until the page is drawn. It stays in the app's private storage.
  */
-class Startup(private val activity: Activity, private val tapped: () -> Unit) {
+class Startup(private val activity: Activity, private val tapped: (String) -> Unit) {
 
-    private val file = File(activity.filesDir, "home.jpg")
+    private companion object {
+        const val SETTLE_MS = 3_000L
+        const val LONGEST_MS = 120_000L
+        val TABS = listOf("/dashboard", "/routine", "/classroom", "notices")
+    }
+
+    private val file = File(activity.filesDir, "home-2.jpg")
+
+    init {
+        // An earlier picture could have a notice drawn into it.
+        File(activity.filesDir, "home.jpg").delete()
+    }
     private var cover: View? = null
+    private var arrived = false
     val showing get() = cover != null
 
     fun show(root: FrameLayout) {
@@ -29,8 +43,22 @@ class Startup(private val activity: Activity, private val tapped: () -> Unit) {
         val picture = BitmapFactory.decodeFile(file.path) ?: return
         val frame = FrameLayout(activity)
         frame.setBackgroundColor(activity.getColor(R.color.background))
-        // Nothing in a picture can act, so a tap on it brings up the app's own menu.
-        frame.setOnClickListener { tapped() }
+        // The menu button and the bottom bar in the picture answer through the app itself, so they
+        // work before the portal does. Once the live page has begun, any other tap hands over to it.
+        val density = activity.resources.displayMetrics.density
+        arrived = false
+        frame.setOnTouchListener { view, event ->
+            if (event.action == MotionEvent.ACTION_UP) {
+                when {
+                    event.x < 64 * density && event.y < 64 * density -> tapped("menu")
+                    event.y > view.height - 56 * density ->
+                        tapped(TABS[(event.x * TABS.size / view.width).toInt().coerceIn(0, TABS.size - 1)])
+                    arrived -> hide()
+                    else -> Toast.makeText(activity, "Still loading", Toast.LENGTH_SHORT).show()
+                }
+            }
+            true
+        }
         val image = ImageView(activity)
         image.scaleType = ImageView.ScaleType.FIT_START
         image.setImageBitmap(picture)
@@ -42,7 +70,14 @@ class Startup(private val activity: Activity, private val tapped: () -> Unit) {
         frame.addView(line, FrameLayout.LayoutParams(-1, height, Gravity.TOP))
         root.addView(frame, ViewGroup.LayoutParams(-1, -1))
         cover = frame
-        frame.postDelayed({ hide() }, 60_000)
+        frame.postDelayed({ hide() }, LONGEST_MS)
+    }
+
+    /** The live page has begun to show: it has this long to finish before it takes over anyway. */
+    fun pageArrived() {
+        val view = cover ?: return
+        arrived = true
+        view.postDelayed({ hide() }, SETTLE_MS)
     }
 
     fun hide() {
@@ -69,7 +104,6 @@ class Startup(private val activity: Activity, private val tapped: () -> Unit) {
         web.evaluateJavascript(
             "location.pathname==='/dashboard' && !!document.querySelector('main h2') && " +
                 "!document.querySelector('main .skeleton, .tcioe-copy, .tcioe-task, .tcioe-offline') && " +
-                "!(window.tcioeFailed && window.tcioeFailed()) && " +
                 "!/tcioe-(notes|editing)/.test(document.documentElement.className)"
         ) { whole ->
             if (whole == "true") {

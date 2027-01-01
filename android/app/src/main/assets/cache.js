@@ -275,7 +275,7 @@
       }
     }
     // Online, yet the page says it could not load: that is the portal, and worth saying.
-    var sick = !!main && !shown && !held && failed(main) && online();
+    var sick = !!main && !shown && !held && path !== '/dashboard' && failed(main) && online();
     if (sick !== ill) {
       ill = sick;
       if (sick) say("The college portal isn't loading this right now");
@@ -329,6 +329,6 @@
     else if (!works && !note.isConnected && document.body) document.body.appendChild(note);
     was = works;
   }
-  window.tcioeTick(function () { watchNet(); show(); keep(); });
+  window.tcioeTick(function () { watchNet(); show(); keep(); tell(document.querySelector('main')); });
   show();
 })();

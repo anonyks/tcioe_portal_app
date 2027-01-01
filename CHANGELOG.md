@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- The app's rows in the side menu have their own section, and the menu's foot is spaced as before.
 - Offline copies are compressed, and leaving the app does less work.
 - A saved picture no longer stays over a screen you moved on to.
 - Android's raw error page never shows, and the app says when the portal itself is failing.

@@ -31,35 +31,10 @@
   var remindSwitch = document.createElement('button');
   remindSwitch.type = 'button';
   remindSwitch.onclick = function () { PortalApp.toggleReminders(); };
-  function placeRemindSwitch(before) {
-    if (remindSwitch.nextSibling !== before) {
-      remindSwitch.className = before.className;
-      before.parentNode.insertBefore(remindSwitch, before);
-    }
-    var state = String(PortalApp.reminderOn());
-    if (remindSwitch.getAttribute('aria-checked') !== state) {
-      remindSwitch.setAttribute('role', 'switch');
-      remindSwitch.setAttribute('aria-checked', state);
-      remindSwitch.innerHTML = icon('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a2 2 0 0 0 3.4 0"/>') + '<span>Reminder</span><i class="tcioe-toggle"></i>';
-    }
-  }
-  // New portal alerts as phone pop-ups, above the reminder's switch.
+  // New portal alerts as phone pop-ups.
   var alertSwitch = document.createElement('button');
   alertSwitch.type = 'button';
   alertSwitch.onclick = function () { PortalApp.toggleAlerts(); };
-  function placeAlertSwitch() {
-    if (!remindSwitch.parentNode) return;
-    if (alertSwitch.nextSibling !== remindSwitch) {
-      alertSwitch.className = remindSwitch.className;
-      remindSwitch.parentNode.insertBefore(alertSwitch, remindSwitch);
-    }
-    var state = String(PortalApp.alertsOn());
-    if (alertSwitch.getAttribute('aria-checked') !== state) {
-      alertSwitch.setAttribute('role', 'switch');
-      alertSwitch.setAttribute('aria-checked', state);
-      alertSwitch.innerHTML = icon('<rect x="6" y="3" width="12" height="18" rx="2.5"/><path d="M10 7h4"/>') + '<span>Alert pop-ups</span><i class="tcioe-toggle"></i>';
-    }
-  }
   var sentRoutine = '';
   function readRoutine() {
     if (location.pathname !== '/routine' || document.querySelector('.tcioe-copy')) return;
@@ -83,6 +58,40 @@
     PortalApp.routine(json);
   }
 
+  // One of the app's switches, drawn again only when it flips.
+  function draw(row, on, paths, label) {
+    var state = String(on);
+    if (row.getAttribute('aria-checked') === state) return;
+    row.setAttribute('role', 'switch');
+    row.setAttribute('aria-checked', state);
+    row.innerHTML = icon(paths) + '<span>' + label + '</span><i class="tcioe-toggle"></i>';
+  }
+
+  // The app's rows go in the menu's scrolling list under their own heading, spaced like the
+  // portal's sections, so the pinned foot stays as the portal made it.
+  var group = null;
+  function appSection(menu) {
+    if (!menu) return null;
+    if (group && menu.contains(group.box)) return group;
+    if (group) group.box.remove();
+    // The list is whatever scrolls around the menu's last page link, whatever it is built of.
+    var links = [].filter.call(menu.querySelectorAll('a[href^="/"]'), function (a) {
+      return a.pathname !== location.pathname && a.querySelector('svg') && !/^(Help|Log out)/.test(a.textContent.trim());
+    });
+    var link = links[links.length - 1], list = link && link.parentNode;
+    while (list && list !== menu && !/auto|scroll/.test(getComputedStyle(list).overflowY)) list = list.parentNode;
+    if (!list || list === menu) return null;
+    var block = link;
+    while (block.parentNode !== list) block = block.parentNode;
+    var box = document.createElement('div');
+    box.className = 'tcioe-app';
+    box.innerHTML = '<p>App</p>';
+    // Inside the block that holds the links, so the rows line up with them.
+    (block === link ? list : block).appendChild(box);
+    group = { box: box, list: box, row: link.className };
+    return group;
+  }
+
   function placeLockSwitch() {
     var logOut = [].slice.call(document.querySelectorAll('aside button, aside a')).filter(function (node) {
       return node !== lockSwitch && node.textContent.trim() === 'Log out';
@@ -91,22 +100,29 @@
     var helpRow = [].slice.call(document.querySelectorAll('aside a')).filter(function (node) {
       return /^Help/.test(node.textContent.trim());
     })[0];
-    if (aboutSwitch.nextSibling !== logOut) {
-      aboutSwitch.className = (helpRow || logOut).className;
-      logOut.parentNode.insertBefore(aboutSwitch, logOut);
-    }
-    if (!PortalApp.lockSupported()) { placeRemindSwitch(aboutSwitch); return; }
-    if (lockSwitch.nextSibling !== aboutSwitch) {
-      // Styled like the neutral rows, not like the red "Log out".
-      lockSwitch.className = (helpRow || logOut).className;
-      logOut.parentNode.insertBefore(lockSwitch, aboutSwitch);
-    }
-    placeRemindSwitch(lockSwitch);
-    var state = String(PortalApp.lockOn());
-    if (lockSwitch.getAttribute('aria-checked') !== state) {
-      lockSwitch.setAttribute('role', 'switch');
-      lockSwitch.setAttribute('aria-checked', state);
-      lockSwitch.innerHTML = icon('<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>') + '<span>App lock</span><i class="tcioe-toggle"></i>';
+    var locks = PortalApp.lockSupported();
+    draw(alertSwitch, PortalApp.alertsOn(), '<rect x="6" y="3" width="12" height="18" rx="2.5"/><path d="M10 7h4"/>', 'Alert pop-ups');
+    draw(remindSwitch, PortalApp.reminderOn(), '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a2 2 0 0 0 3.4 0"/>', 'Reminder');
+    if (locks) draw(lockSwitch, PortalApp.lockOn(), '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>', 'App lock');
+    var rows = locks ? [alertSwitch, remindSwitch, lockSwitch, aboutSwitch] : [alertSwitch, remindSwitch, aboutSwitch];
+    var home = appSection(logOut.closest('aside'));
+    // Without the expected list, they keep to the foot of the menu.
+    var list = home ? home.list : logOut.parentNode;
+    var next = home ? null : logOut;
+    // The portal's icons are a little smaller than the app's buttons use.
+    var other = (helpRow || logOut).querySelector('svg');
+    var size = other ? getComputedStyle(other).width : '';
+    for (var i = rows.length - 1; i >= 0; i--) {
+      var row = rows[i];
+      if (row.parentNode !== list || row.nextSibling !== next) {
+        row.className = home ? home.row : (helpRow || logOut).className;
+        row.style.width = '100%';
+        row.style.textAlign = 'left';
+        list.insertBefore(row, next);
+      }
+      var picture = row.querySelector('svg');
+      if (picture && size && picture.style.width !== size) picture.style.width = picture.style.height = size;
+      next = row;
     }
   }
 

@@ -13,6 +13,8 @@
     // Tighter spacing on a phone, so a screen holds more. Sizes are in rem, so this scales them.
     'html.tcioe-phone{font-size:14px}',
     // The app lock's switch: grey when off, green when on.
+    '.tcioe-app>p{margin:22px 0 6px;padding:0 12px;font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;opacity:.6}',
+    '.tcioe-app>button{margin-top:2px}',
     '.tcioe-toggle{flex:none;margin-left:auto;width:30px;height:17px;border-radius:9px;background:rgba(128,128,128,.4);position:relative;transition:background .2s}',
     '.tcioe-toggle::after{content:"";position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:7px;background:#fff;transition:transform .2s}',
     '[aria-checked="true"]>.tcioe-toggle{background:#16a34a}',

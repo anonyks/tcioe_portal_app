@@ -95,7 +95,7 @@
     phone();
     // Each on its own, so a change to the portal that breaks one feature leaves the rest working.
     [placeButtons,
-      markClock, placeLockSwitch, placeAlertSwitch, passkeyInBrowser, readRoutine, placePencil, applyParts, allServices, preferList, markToday].forEach(safely);
+      markClock, placeLockSwitch, passkeyInBrowser, readRoutine, placePencil, applyParts, allServices, preferList, markToday].forEach(safely);
   }
 
   // The portal swaps pages without reloading, so keep checking what belongs on screen.

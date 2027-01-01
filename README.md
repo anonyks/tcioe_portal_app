@@ -36,7 +36,7 @@ This is a student project. The campus does not make or run it. You sign in on th
 
 The portal gets a bottom bar for Home, Routine, Classroom and Notices, with alerts and bug reports at the top. You can switch between light and dark mode, pull down to refresh, and choose what Home shows, including the name it greets you by.
 
-The portal can be slow, so the app keeps a copy of Home, Routine, Classroom, Results, Marks and your alerts, and shows it while the live page loads. Public notices can be searched, filtered by department and type, and read without a connection.
+The portal can be slow, so the app keeps a copy of Home, Routine, Classroom, Results, Marks and your alerts. It shows that copy while the live page loads, and keeps it on screen when the portal fails or you have no connection. The side menu and bottom bar belong to the app, so they still work then. Public notices can be searched, filtered by department and type, and read without a connection.
 
 New portal alerts pop up as phone notifications, and tapping one opens the list. You can switch this off in the side menu. The app checks about every half hour in the background, except at night or on a low battery, so they can arrive late.
 
@@ -50,7 +50,11 @@ The app has no server, ads or analytics of its own.
 2. Open it and allow installs from your browser when Android asks.
 3. Sign in on the college's own page.
 
-The app checks this repository for new versions and offers to update. Releases are signed with a key whose SHA-256 fingerprint is:
+### Updates
+
+You install the APK once. After that the app looks for a newer release when you open it, at most twice a day, and offers to update. Tap Update and confirm when Android asks. The first time, Android also asks you to allow installs from TCIOE. You can check at any moment from About this app in the side menu.
+
+Releases are signed with a key whose SHA-256 fingerprint is:
 
 ```
 C0:FD:91:F3:61:63:4D:EE:91:AF:8A:DE:8B:BE:10:C8:CC:34:01:48:2F:1E:0F:91:F1:C5:3A:FB:75:9F:2B:51

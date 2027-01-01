@@ -403,12 +403,43 @@ class MainActivity : Activity() {
 
     private fun openAbout() = showAbout(this, darkPage, ::openOutside) { updater.check(asked = true) }
 
+    /** Says what the bug button is for before leaving the app. */
+    private fun askReport() {
+        choose(
+            this, "Report a problem",
+            "This is for problems with this app, not the college portal. It opens a new issue " +
+                "on the app's GitHub page (github.com) in your browser. You need a GitHub account.",
+            "Open GitHub" to { openOutside(Uri.parse(ISSUES)) },
+            listOf("Cancel" to {}),
+        )
+    }
+
+    private var board: NoticeBoard? = null
+
     private fun showNotices() {
-        NoticeBoard(
+        board?.close()
+        board = NoticeBoard(
             this,
             darkPage,
             openFile = { url -> download(url, web.settings.userAgentString, null, null) },
-        ).show()
+            go = ::fromNotices,
+        ).also { it.show() }
+    }
+
+    /** The header and bottom bar of Notices do what they do on every other page. */
+    private fun fromNotices(to: String) {
+        when (to) {
+            "menu" -> {
+                menuPath = "notices"
+                sideMenu.show()
+            }
+            "report" -> askReport()
+            "alerts" -> {
+                board?.close()
+                showAlerts()
+            }
+            else -> menuHost.open(to)
+        }
     }
 
     /** Matches the status and navigation bars to the portal's own light or dark page. */
@@ -556,6 +587,7 @@ class MainActivity : Activity() {
         override fun saved(path: String) = savedPages.has(path)
 
         override fun open(path: String) {
+            board?.close()
             if (!path.startsWith("/")) {
                 val link = Uri.parse(path)
                 if (link.scheme == "https") openOutside(link)
@@ -720,15 +752,7 @@ class MainActivity : Activity() {
         }
 
         @JavascriptInterface
-        fun reportProblem() = runOnUiThread {
-            choose(
-                this@MainActivity, "Report a problem",
-                "This is for problems with this app, not the college portal. It opens a new issue " +
-                    "on the app's GitHub page (github.com) in your browser. You need a GitHub account.",
-                "Open GitHub" to { openOutside(Uri.parse(ISSUES)) },
-                listOf("Cancel" to {}),
-            )
-        }
+        fun reportProblem() = runOnUiThread { askReport() }
 
         @JavascriptInterface
         fun colors(red: Int, green: Int, blue: Int) = runOnUiThread { paintSystemBars(Color.rgb(red, green, blue)) }

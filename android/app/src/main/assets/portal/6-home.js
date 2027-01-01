@@ -188,7 +188,9 @@
       card.toggleAttribute('data-tcioe-today', today);
       if (today && !scrolledTo) {
         scrolledTo = card;
-        requestAnimationFrame(function () { card.scrollIntoView({ block: 'start' }); });
+        // Behind a saved copy it is already there; seen, it glides once the page has faded in.
+        if (document.querySelector('.tcioe-copy')) card.scrollIntoView({ block: 'start' });
+        else setTimeout(function () { card.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 320);
       }
     });
     [].forEach.call(live('main tbody tr'), function (row) {

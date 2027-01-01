@@ -145,22 +145,17 @@
     safely(fetchAhead);
   });
 
-  // A page reached from the bottom bar comes in from the side its button is on.
-  var from = 0, movedAt = 0;
-  function tab(path) { return buttons.map(function (button) { return button.path; }).indexOf(path); }
+  // A new page fades in. Nothing slides, so nothing seems to shake.
+  var movedAt = 0;
   window.tcioeEnter = function (node) {
     if (Date.now() - movedAt > 800) return;
-    window.tcioeMove(node, from
-      ? [{ opacity: .4, transform: 'translateX(' + from * 28 + 'px)' }, { opacity: 1, transform: 'none' }]
-      : [{ opacity: .6 }, { opacity: 1 }], from ? 220 : 130);
+    window.tcioeMove(node, [{ opacity: .35 }, { opacity: 1 }], 300);
   };
 
   // The portal changes page without reloading: react at once.
   var lastPath = location.pathname;
   function moved() {
     if (location.pathname === lastPath) return;
-    var before = tab(lastPath), after = tab(location.pathname);
-    from = before < 0 || after < 0 ? 0 : after > before ? 1 : -1;
     movedAt = Date.now();
     lastPath = location.pathname;
     requestAnimationFrame(function () {

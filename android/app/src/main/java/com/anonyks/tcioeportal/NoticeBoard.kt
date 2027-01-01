@@ -20,12 +20,18 @@ class NoticeBoard(
     private val activity: Activity,
     private val dark: Boolean,
     private val openFile: (String) -> Unit,
+    /** A press on the header or bottom bar: "menu", "alerts", "report" or a portal path. */
+    private val go: (String) -> Unit,
 ) {
     private val saved = activity.getSharedPreferences("notices", Context.MODE_PRIVATE)
     private lateinit var dialog: Dialog
 
     fun show() {
-        dialog = showAssetPage(activity, dark, "notices.html", "Board", SITE) { _, _ -> Bridge() }
+        dialog = showAssetPage(activity, dark, "notices.html", "Board", SITE, R.style.Fade) { _, _ -> Bridge() }
+    }
+
+    fun close() {
+        if (::dialog.isInitialized && dialog.isShowing) dialog.dismiss()
     }
 
     /** Only https college addresses are opened, whatever the feed says. */
@@ -51,7 +57,7 @@ class NoticeBoard(
         fun dark(): Boolean = dark
 
         @JavascriptInterface
-        fun close() = activity.runOnUiThread { dialog.dismiss() }
+        fun nav(to: String) = activity.runOnUiThread { go(to) }
 
         @JavascriptInterface
         fun page(url: String) = activity.runOnUiThread {

@@ -40,7 +40,7 @@
   function stored(path) {
     try {
       var copy = JSON.parse(localStorage.getItem(KEY + path));
-      return copy && Date.now() - copy.at < 7 * 86400000 ? copy : null;
+      return copy && Date.now() - copy.at < 60 * 86400000 ? copy : null;
     } catch (e) {
       return null;
     }
@@ -182,6 +182,8 @@
       else if (!held) say(online() ? 'Still loading the live page' : "You're offline - saved copy");
     }, true);
     document.body.appendChild(shown);
+    var today = path === '/routine' && page.querySelector('[data-tcioe-today]');
+    if (today) shown.scrollTop = today.getBoundingClientRect().top - shown.getBoundingClientRect().top - 12;
     if (window.tcioeEnter) window.tcioeEnter(page);
   }
 
@@ -337,6 +339,9 @@
     if (steady++) return;
     var main = document.querySelector('main');
     if (PAGES.indexOf(path) < 0 || !main || window.tcioeBusy(main) || main.innerText.length < 100 || (path !== '/dashboard' && failed(main))) return;
+    // Home is kept even with a part failed, but never over a whole one from today.
+    var old = path === '/dashboard' && failed(main) && stored(path);
+    if (old && !FAILED.test(old.html) && Date.now() - old.at < 86400000) return;
     try {
       localStorage.setItem(KEY + path, JSON.stringify({ at: Date.now(), cls: main.className, html: main.innerHTML }));
     } catch (e) {

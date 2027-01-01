@@ -4,6 +4,9 @@
 - A hidden loading placeholder on Home no longer stops Home being saved for the next start and for offline.
 - The bottom bar stays on every screen, including while the portal is still loading.
 - Errors say what failed: the status, what was asked for and when.
+- Saved copies of pages last 60 days, and a Home with a failed part no longer replaces a whole one.
+- Pages fade in without sliding, and Routine glides to today.
+- Notices has the same header and bottom bar as the other pages, and fades in.
 - The bug button first says what it does and where it will take you.
 - Starting the app shows Home's picture at once, the picture leaves within seconds, and tapping it no longer opens the menu.
 - In the side menu the app's rows stay at the bottom, Classroom has its + mark. The menu is the same everywhere, and Classroom's own entries are buttons on its page.

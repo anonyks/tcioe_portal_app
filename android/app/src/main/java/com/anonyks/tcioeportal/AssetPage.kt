@@ -15,6 +15,7 @@ fun showAssetPage(
     asset: String,
     name: String,
     address: String? = null,
+    animation: Int = R.style.Sheet,
     bridge: (Dialog, WebView) -> Any,
 ): Dialog {
     val dialog = Dialog(activity, android.R.style.Theme_DeviceDefault_DayNight)
@@ -28,7 +29,7 @@ fun showAssetPage(
     fitSystemBars(frame)
     dialog.setContentView(frame)
     dialog.setOnDismissListener { page.destroy() }
-    dialog.window?.setWindowAnimations(R.style.Sheet)
+    dialog.window?.setWindowAnimations(animation)
     dialog.show()
     dialog.window?.setLayout(-1, -1)
     darkIconsIfLight(dialog, dark)

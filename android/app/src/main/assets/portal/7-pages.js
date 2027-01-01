@@ -145,22 +145,13 @@
     safely(fetchAhead);
   });
 
-  // A new page fades in. Nothing slides, so nothing seems to shake.
-  var movedAt = 0;
-  window.tcioeEnter = function (node) {
-    if (Date.now() - movedAt > 800) return;
-    window.tcioeMove(node, [{ opacity: .35 }, { opacity: 1 }], 300);
-  };
-
   // The portal changes page without reloading: react at once.
   var lastPath = location.pathname;
   function moved() {
     if (location.pathname === lastPath) return;
-    movedAt = Date.now();
     lastPath = location.pathname;
     requestAnimationFrame(function () {
       update();
-      [].forEach.call(document.querySelectorAll('main > div:not(.sticky)'), window.tcioeEnter);
     });
   }
   ['pushState', 'replaceState'].forEach(function (name) {

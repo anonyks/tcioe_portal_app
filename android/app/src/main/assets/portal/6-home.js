@@ -178,7 +178,13 @@
   }
 
   // Today's card (list) or row (table) stands out, and the list opens scrolled to it.
-  var scrolledTo = null;
+  var scrolledTo = null, scrolledAt = 0;
+  // The portal can put the page back at the top while it settles. Until the student touches it,
+  // return to today before that is ever painted.
+  document.addEventListener('scroll', function () {
+    if (Date.now() - scrolledAt < 2500 && scrolledTo && scrolledTo.isConnected) scrolledTo.scrollIntoView({ block: 'start' });
+  }, true);
+  document.addEventListener('touchstart', function () { scrolledAt = 0; }, { capture: true, passive: true });
   function markToday() {
     if (location.pathname !== '/routine') { scrolledTo = null; return; }
     var day = new Date().toLocaleDateString('en-US', { weekday: 'long' });
@@ -186,11 +192,11 @@
       var card = title.parentElement.parentElement;
       var today = title.textContent.trim() === day;
       card.toggleAttribute('data-tcioe-today', today);
-      if (today && !scrolledTo) {
+      // Straight there, with no gliding; again only if the portal has replaced the card.
+      if (today && !(scrolledTo && scrolledTo.isConnected)) {
         scrolledTo = card;
-        // Behind a saved copy it is already there; seen, it glides once the page has faded in.
-        if (document.querySelector('.tcioe-copy')) card.scrollIntoView({ block: 'start' });
-        else setTimeout(function () { card.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 320);
+        scrolledAt = Date.now();
+        card.scrollIntoView({ block: 'start' });
       }
     });
     [].forEach.call(live('main tbody tr'), function (row) {

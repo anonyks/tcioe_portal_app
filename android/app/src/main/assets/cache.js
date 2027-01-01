@@ -20,6 +20,8 @@
     '.tcioe-offline{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);z-index:40;pointer-events:none;width:max-content;max-width:86vw;box-sizing:border-box;text-align:center;padding:7px 15px;border:1px solid rgba(128,128,128,.4);border-radius:18px;font:600 12px/1.45 sans-serif;background:#fff;color:#14161a}',
     '.tcioe-offline small{display:block;font:400 11px/1.45 sans-serif;opacity:.7}',
     'html.tcioe-dark .tcioe-offline{background:#111;color:#f3f4f6}',
+    // The portal has a loading bar of its own along the very top: one line is enough.
+    'body:has(.tcioe-line) div.fixed.inset-x-0.top-0.pointer-events-none[aria-hidden="true"]{display:none!important}',
     '@media (scripting: none){.tcioe-copy,.tcioe-line,.tcioe-offline{display:none!important}}'
   ].join('');
   document.documentElement.appendChild(style);
@@ -61,7 +63,7 @@
 
   // The copy stays until the app's own buttons are on the live page too, so nothing pops in.
   function complete(main) {
-    return Date.now() - since > 6000 || ['.tcioe-edit', '.tcioe-todo'].every(function (part) {
+    return Date.now() - since > 6000 || ['.tcioe-edit', '.tcioe-todo', '[data-tcioe-today]'].every(function (part) {
       return !shown.querySelector(part) || !!main.querySelector(part);
     });
   }
@@ -182,9 +184,12 @@
       else if (!held) say(online() ? 'Still loading the live page' : "You're offline - saved copy");
     }, true);
     document.body.appendChild(shown);
+    // The same colour as the page, so nothing flashes when the live one takes over.
+    var paint = header && getComputedStyle(header).backgroundColor;
+    if (paint && paint !== 'transparent' && paint !== 'rgba(0, 0, 0, 0)') shown.style.background = paint;
     var today = path === '/routine' && page.querySelector('[data-tcioe-today]');
     if (today) shown.scrollTop = today.getBoundingClientRect().top - shown.getBoundingClientRect().top - 12;
-    if (window.tcioeEnter) window.tcioeEnter(page);
+
   }
 
   // Offline: the page on screen stays, and other tabs show their kept copy over it.

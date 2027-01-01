@@ -31,11 +31,11 @@ class Startup(private val activity: Activity, private val tapped: (String) -> Un
         val TABS = listOf("/dashboard", "/routine", "/classroom", "notices")
     }
 
-    private val file = File(activity.filesDir, "home-3.jpg")
+    private val file = File(activity.filesDir, "home-4.jpg")
 
     init {
-        // Earlier pictures could have a notice drawn into them, or lack the bottom bar.
-        listOf("home.jpg", "home-2.jpg").forEach { File(activity.filesDir, it).delete() }
+        // Earlier pictures could have a notice or a loading line drawn into them, or lack the bottom bar.
+        listOf("home.jpg", "home-2.jpg", "home-3.jpg").forEach { File(activity.filesDir, it).delete() }
     }
     private var cover: View? = null
     private var arrived = false
@@ -117,7 +117,7 @@ class Startup(private val activity: Activity, private val tapped: (String) -> Un
             "location.pathname==='/dashboard' && !!document.querySelector('main h2') && " +
                 // Only placeholders that can be seen: the portal keeps hidden ones on Home for good.
                 "![].some.call(document.querySelectorAll('main .skeleton'), function (n) { return n.getClientRects().length }) && " +
-                "!document.querySelector('.tcioe-copy, .tcioe-task, .tcioe-offline') && " +
+                "!document.querySelector('.tcioe-copy, .tcioe-task, .tcioe-offline, .tcioe-line, div.fixed.inset-x-0.top-0.pointer-events-none[aria-hidden]') && " +
                 "!/tcioe-(notes|editing)/.test(document.documentElement.className)"
         ) { whole ->
             if (whole == "true") {

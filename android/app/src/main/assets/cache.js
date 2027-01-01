@@ -9,7 +9,7 @@
 
   var style = document.createElement('style');
   style.textContent = [
-    '.tcioe-copy{position:fixed;z-index:20;overflow:auto;background:#fff}',
+    '.tcioe-copy{position:fixed;z-index:30;overflow:auto;background:#fff}',
     'html.tcioe-dark .tcioe-copy{background:#000}',
     // Still fetching: a hairline that slides along the top, in the text's colour.
     '.tcioe-line{position:fixed;height:2px;overflow:hidden;z-index:31;pointer-events:none;color:#14161a}',
@@ -26,7 +26,12 @@
   ].join('');
   document.documentElement.appendChild(style);
 
-  var shown = null, line = null, shownPath = '', since = 0, retitled = null;
+  var shown = null, line = null, shownPath = '', since = 0, retitled = null, readyAt = 0;
+  // The portal sometimes builds its whole page again while changing tabs: the copy goes straight
+  // back, before that can be seen.
+  new MutationObserver(function () {
+    if (shown && !shown.isConnected && document.body) document.body.appendChild(shown);
+  }).observe(document.documentElement, { childList: true, subtree: true });
   function drop() {
     // The tap did not lead there after all: the header gets its own title back.
     if (retitled && location.pathname === retitled.at && retitled.node.nodeValue === retitled.to) retitled.node.nodeValue = retitled.from;
@@ -53,6 +58,8 @@
     var menu = document.querySelector('[aria-label="Open navigation"]');
     var header = menu && menu.closest('.sticky');
     var under = (header && header.getBoundingClientRect().bottom) || Math.max(box.top, 0) + 60;
+    // One line at a time: a second one would be left behind by whoever drew the first.
+    [].forEach.call(document.querySelectorAll('.tcioe-line'), function (old) { old.remove(); });
     var node = document.createElement('div');
     node.className = 'tcioe-line';
     node.setAttribute('role', 'progressbar');
@@ -317,7 +324,14 @@
     if (sick) say('College portal error', reason(main));
     else if (ill && note && !held && online()) note.remove();
     ill = sick;
-    if (shown && (path !== shownPath || (!loading && main && complete(main)))) drop();
+    // The live page must stay whole for a moment: it can fall back to placeholders right after.
+    var ready = !!shown && !loading && !!main && complete(main);
+    if (!ready) readyAt = 0;
+    else if (!readyAt) {
+      readyAt = Date.now();
+      setTimeout(show, 450);
+    }
+    if (shown && (path !== shownPath || (ready && Date.now() - readyAt >= 400))) drop();
     if (line && !shown && !loading) drop();
     if (note && !shown && !held && !ill && online()) note.remove();
     // A part of a page can stay a placeholder for good when its service is down. The live page

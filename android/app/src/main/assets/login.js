@@ -136,12 +136,7 @@
     if (line && line.parentNode.nextElementSibling !== gets) line.parentNode.parentNode.insertBefore(gets, line.parentNode.nextElementSibling);
   }
   window.addEventListener('load', place);
-  var queued = false;
-  new MutationObserver(function () {
-    if (queued) return;
-    queued = true;
-    requestAnimationFrame(function () { queued = false; place(); });
-  }).observe(document.documentElement, { childList: true, subtree: true });
-  setInterval(place, 1000);
+  window.tcioeWatch(place);
+  window.tcioeTick(place);
   place();
 })();

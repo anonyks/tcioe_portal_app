@@ -375,12 +375,7 @@
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden && section.isConnected) draw();
   });
-  // At once when the portal draws, and on a slow tick in case that was missed.
-  var queued = false;
-  new MutationObserver(function () {
-    if (queued) return;
-    queued = true;
-    requestAnimationFrame(function () { queued = false; place(); });
-  }).observe(document.documentElement, { childList: true, subtree: true });
-  setInterval(place, 1000);
+  // At once when the portal draws, and on the shared tick in case that was missed.
+  window.tcioeWatch(place);
+  window.tcioeTick(place);
 })();

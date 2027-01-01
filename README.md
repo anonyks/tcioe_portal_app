@@ -36,7 +36,7 @@ This is a student project. The campus does not make or run it. You sign in on th
 
 The portal gets a bottom bar for Home, Routine, Classroom and Notices, with alerts and bug reports at the top. You can switch between light and dark mode, pull down to refresh, and choose what Home shows, including the name it greets you by.
 
-The portal can be slow, so the app keeps a copy of Home, Routine, Results, Marks and your alerts, and shows it while the live page loads. Public notices can be searched, filtered by department and type, and read without a connection.
+The portal can be slow, so the app keeps a copy of Home, Routine, Classroom, Results, Marks and your alerts, and shows it while the live page loads. Public notices can be searched, filtered by department and type, and read without a connection.
 
 It can remind you 10 minutes before each class, using your own routine. The to-do list has due dates, reminders, repeats, priorities and steps, and stays on your phone. You can also lock the app with your fingerprint or screen lock. Links to Mail, Drive and Calendar open in those apps.
 

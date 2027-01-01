@@ -24,7 +24,7 @@
   var ALERTS = 'tcioe.copy:alerts';
   var savedAlerts = document.createElement('aside');
   savedAlerts.className = 'tcioe-alerts';
-  var keptAlerts = '';
+  var keptAlerts = '', alertsChanged = true;
   function keepAlerts(rail) {
     var list = rail && rail.querySelector('.scroll-slim');
     if (!list || !list.querySelector('li')) return;
@@ -74,7 +74,7 @@
     if (location.pathname !== shownPath) { shownPath = location.pathname; shownFor = 0; savedPath = ''; }
     var busy = document.querySelector('.skeleton, .animate-pulse, .tcioe-copy') || document.documentElement.classList.contains('tcioe-notes');
     shownFor = busy ? 0 : shownFor + 1;
-    if (shownFor === 4 && savedPath !== shownPath && !(Date.now() - savedAt[shownPath] < 600000)) {
+    if (shownFor === 3 && savedPath !== shownPath && !(Date.now() - savedAt[shownPath] < 600000)) {
       savedPath = shownPath;
       savedAt[shownPath] = Date.now();
       PortalApp.savePage(shownPath);

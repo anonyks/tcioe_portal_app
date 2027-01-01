@@ -101,7 +101,7 @@
   // The portal swaps pages without reloading, so keep checking what belongs on screen.
   function update() {
     var rail = document.getElementById('portal-activity-rail');
-    keepAlerts(rail);
+    if (alertsChanged) { alertsChanged = false; keepAlerts(rail); }
     if (!rail && !savedAlerts.isConnected) closeNotes();
     // The live list has arrived: it takes the saved one's place.
     if (savedAlerts.isConnected && rail && rail.querySelector('li')) { savedAlerts.remove(); openNotes(); }
@@ -121,24 +121,45 @@
   document.documentElement.appendChild(scrim);
   document.documentElement.appendChild(sheet);
 
-  // Put the app's controls in as soon as the portal draws its own, not on the next timer tick.
-  var queued = false;
-  new MutationObserver(function () {
-    if (queued) return;
-    queued = true;
-    requestAnimationFrame(function () { queued = false; place(); });
-  }).observe(document.documentElement, { childList: true, subtree: true });
+  // Put the app's controls in as soon as the portal draws its own, not on the next tick.
+  var prefetched = false;
+  // Fetch the bottom bar's pages once there is a signed-in page, so switching to them is quick.
+  function fetchAhead() {
+    var router = window.next && window.next.router;
+    if (prefetched || !router || !router.prefetch || !document.querySelector('[aria-label="Open navigation"]')) return;
+    prefetched = true;
+    buttons.forEach(function (button) {
+      if (button.path && button.path !== location.pathname) router.prefetch(button.path);
+    });
+  }
+  window.tcioeWatch(function (changes) {
+    var rail = document.getElementById('portal-activity-rail');
+    if (rail && changes.some(function (change) { return rail.contains(change.target); })) alertsChanged = true;
+    place();
+    safely(fetchAhead);
+  });
+
+  // A page reached from the bottom bar comes in from the side its button is on.
+  var from = 0, movedAt = 0;
+  function tab(path) { return buttons.map(function (button) { return button.path; }).indexOf(path); }
+  window.tcioeEnter = function (node) {
+    if (Date.now() - movedAt > 800) return;
+    window.tcioeMove(node, from
+      ? [{ opacity: .4, transform: 'translateX(' + from * 28 + 'px)' }, { opacity: 1, transform: 'none' }]
+      : [{ opacity: .6 }, { opacity: 1 }], from ? 220 : 130);
+  };
 
   // The portal changes page without reloading: react at once.
   var lastPath = location.pathname;
   function moved() {
     if (location.pathname === lastPath) return;
+    var before = tab(lastPath), after = tab(location.pathname);
+    from = before < 0 || after < 0 ? 0 : after > before ? 1 : -1;
+    movedAt = Date.now();
     lastPath = location.pathname;
     requestAnimationFrame(function () {
       update();
-      [].forEach.call(document.querySelectorAll('main > div:not(.sticky)'), function (page) {
-        window.tcioeMove(page, [{ opacity: .6 }, { opacity: 1 }], 130);
-      });
+      [].forEach.call(document.querySelectorAll('main > div:not(.sticky)'), window.tcioeEnter);
     });
   }
   ['pushState', 'replaceState'].forEach(function (name) {
@@ -151,15 +172,11 @@
   });
   window.addEventListener('popstate', function () { setTimeout(moved, 0); });
 
-  window.addEventListener('load', function () {
-    update();
-    // Fetch the bottom bar's pages ahead of time, so switching to them is quick.
-    var router = window.next && window.next.router;
-    if (router && router.prefetch && location.pathname.indexOf('/login') !== 0) {
-      buttons.forEach(function (button) { if (button.path) router.prefetch(button.path); });
-    }
-  });
+  window.addEventListener('load', update);
 
   update();
-  setInterval(function () { update(); if (document.querySelector('[aria-label="Open navigation"]')) keepCopy(); }, 700);
+  window.tcioeTick(function () {
+    update();
+    if (document.querySelector('[aria-label="Open navigation"]')) keepCopy();
+  });
 })();

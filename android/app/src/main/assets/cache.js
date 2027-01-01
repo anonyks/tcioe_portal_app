@@ -4,7 +4,7 @@
   if (window.tcioeCache || location.hostname !== 'portal.tcioe.edu.np') return;
   window.tcioeCache = true;
 
-  var PAGES = ['/dashboard', '/routine', '/results', '/marks'];
+  var PAGES = ['/dashboard', '/routine', '/classroom', '/results', '/marks'];
   var KEY = 'tcioe.copy:';
 
   var style = document.createElement('style');
@@ -14,8 +14,8 @@
     // Still fetching: a hairline that slides along the top, in the text's colour.
     '.tcioe-line{position:fixed;height:2px;overflow:hidden;z-index:31;pointer-events:none;color:#14161a}',
     'html.tcioe-dark .tcioe-line{color:#f3f4f6}',
-    '.tcioe-line::after{content:"";position:absolute;top:0;bottom:0;width:30%;background:linear-gradient(90deg,transparent,currentColor,transparent);animation:tcioe-slide 1.1s ease-in-out infinite}',
-    '@keyframes tcioe-slide{from{left:-30%}to{left:100%}}',
+    '.tcioe-line::after{content:"";position:absolute;top:0;bottom:0;left:0;width:30%;background:linear-gradient(90deg,transparent,currentColor,transparent);animation:tcioe-slide 1.1s ease-in-out infinite}',
+    '@keyframes tcioe-slide{from{transform:translateX(-100%)}to{transform:translateX(334%)}}',
     '@media (scripting: none){.tcioe-copy,.tcioe-line{display:none!important}}'
   ].join('');
   document.documentElement.appendChild(style);
@@ -118,32 +118,34 @@
       event.stopPropagation();
     }, true);
     document.body.appendChild(shown);
+    if (window.tcioeEnter) window.tcioeEnter(page);
     line = hairline(box);
     since = Date.now();
   }
 
-  var last = '', steady = 0;
+  // A page is read only once it has been quiet for two ticks after changing, not every second.
+  var changed = true, steady = 0, seen = '';
   function keep() {
     var path = location.pathname;
     if (path === '/' || path.indexOf('/login') === 0) { forget(); return; }
+    if (path !== seen) { seen = path; changed = true; }
+    if (changed) { changed = false; steady = 0; return; }
+    if (steady > 1 || ++steady < 2) return;
     var main = document.querySelector('main');
-    if (PAGES.indexOf(path) < 0 || !main || main.querySelector('.skeleton') || main.innerText.length < 100) {
-      steady = 0;
-      return;
-    }
-    // Only a page that has stopped changing is worth keeping.
-    var html = main.innerHTML;
-    steady = html === last ? steady + 1 : 0;
-    last = html;
-    if (steady !== 2) return;
+    if (PAGES.indexOf(path) < 0 || !main || main.querySelector('.skeleton') || main.innerText.length < 100) return;
     try {
-      localStorage.setItem(KEY + path, JSON.stringify({ at: Date.now(), cls: main.className, html: html }));
+      localStorage.setItem(KEY + path, JSON.stringify({ at: Date.now(), cls: main.className, html: main.innerHTML }));
     } catch (e) {
       forget();
     }
   }
 
-  new MutationObserver(function () { show(); tell(document.querySelector('main')); }).observe(document.documentElement, { childList: true, subtree: true });
-  setInterval(function () { show(); keep(); }, 1000);
+  window.tcioeWatch(function (changes) {
+    var main = document.querySelector('main');
+    if (main && changes.some(function (change) { return main.contains(change.target); })) changed = true;
+    show();
+    tell(main);
+  });
+  window.tcioeTick(function () { show(); keep(); });
   show();
 })();

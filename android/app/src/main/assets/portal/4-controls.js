@@ -85,7 +85,7 @@
       else title.removeAttribute('data-tcioe-hello');
     });
   }
-  new MutationObserver(applyName).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+  window.tcioeWatch(applyName);
 
   // The clock on "Up next" turns the 10 minute reminder on and off.
   function upNextClock() {

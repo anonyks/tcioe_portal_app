@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+- Less work while you use the app: one shared watcher, and pages are saved only after they change.
+- Classroom has a saved copy too, and the bottom bar's pages are fetched sooner.
+- Pages slide in from the side of the bottom bar button you tap.
+- The bug button sits left of the alerts button.
+
 ## 1.0
 First public release.
 

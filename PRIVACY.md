@@ -7,7 +7,7 @@ You sign in on the college's own pages. The app adds its bottom bar and buttons 
 
 ## Kept on your phone only
 - Sign-in cookies.
-- Saved copies of Home, Routine, Results, Marks and your alerts, plus a picture of Home shown while the app starts.
+- Saved copies of Home, Routine, Classroom, Results, Marks and your alerts, plus a picture of Home shown while the app starts.
 - Your class times (for reminders), your to-do list, the name you chose for the greeting and your settings.
 - The last public notices.
 

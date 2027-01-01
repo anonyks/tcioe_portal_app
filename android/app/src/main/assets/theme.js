@@ -1,3 +1,32 @@
+// One watcher and one timer, shared by every script the app adds. Changes are handled together,
+// at most once a frame and before it is drawn; what the app itself changes meanwhile is not
+// reported back to it.
+(function () {
+  if (window.tcioeWatch) return;
+  var watching = [], ticking = [], found = [], queued = false;
+  function run(list, changes) {
+    list.forEach(function (step) {
+      try { step(changes); } catch (error) { console.error(error); }
+    });
+  }
+  var observer = new MutationObserver(function (changes) {
+    found = found.concat(changes);
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(function () {
+      var changes = found.concat(observer.takeRecords());
+      found = [];
+      queued = false;
+      run(watching, changes);
+      observer.takeRecords();
+    });
+  });
+  observer.observe(document, { subtree: true, childList: true, characterData: true });
+  window.tcioeWatch = function (step) { watching.push(step); };
+  window.tcioeTick = function (step) { ticking.push(step); };
+  setInterval(function () { if (!document.hidden) run(ticking); }, 1000);
+})();
+
 // Runs before the portal's own scripts. The portal sets its theme on an inner element, so the
 // loading layer it shows between pages has none and flashes white. Setting it on <html> as well
 // keeps every layer in the same theme.
@@ -32,6 +61,7 @@
     // The app's bottom bar and the phone's bars follow at once, not on the next timer tick.
     if (changed && window.tcioeRecolor) window.tcioeRecolor();
   }
-  new MutationObserver(apply).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-theme', 'class'] });
+  new MutationObserver(apply).observe(document, { subtree: true, attributes: true, attributeFilter: ['data-theme'] });
+  window.tcioeWatch(apply);
   apply();
 })();

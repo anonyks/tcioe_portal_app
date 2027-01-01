@@ -1,7 +1,7 @@
 # Changelog
 
 ## Unreleased
-- New portal alerts show as phone notifications, checked in the background.
+- New portal alerts show as phone notifications, checked every half hour, not at night or on a low battery.
 - Less work while you use the app: one shared watcher, and pages are saved only after they change.
 - Classroom has a saved copy too, and the bottom bar's pages are fetched sooner.
 - Pages slide in from the side of the bottom bar button you tap.

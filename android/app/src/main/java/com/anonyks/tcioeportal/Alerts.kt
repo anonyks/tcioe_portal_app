@@ -12,19 +12,23 @@ import android.app.job.JobService
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import org.json.JSONArray
 import java.security.MessageDigest
+import java.util.Calendar
 
 /**
  * Pop-ups for the portal's own alerts. The portal sends the phone nothing, so the app looks at
- * the alert list: while it is open, whenever the list changes, and otherwise about every quarter
- * of an hour. Android may space those checks further apart to save battery. Only fingerprints
+ * the alert list: while it is open, whenever the list changes, and otherwise about every half
+ * hour, not at night nor on a low battery. Android may space those checks further apart. Only fingerprints
  * of the alerts already seen are kept.
  */
 object Alerts {
@@ -32,7 +36,8 @@ object Alerts {
     private const val STORE = "alerts"
     private const val SEEN = "seen"
     private const val JOB = 41
-    private const val EVERY_MS = 15 * 60_000L
+    private const val EVERY_MS = 30 * 60_000L
+    private const val AT = "at"
 
     /** Each alert in the portal's list as its lines of text, the "7h ago" kind left out. */
     const val READ = """(function () {
@@ -48,14 +53,23 @@ object Alerts {
 
     fun schedule(context: Context) {
         val jobs = context.getSystemService(JobScheduler::class.java)
-        if (jobs.getPendingJob(JOB) != null) return
+        // Replaced when an update changes how often it runs.
+        if (jobs.getPendingJob(JOB)?.intervalMillis == EVERY_MS) return
         jobs.schedule(
             JobInfo.Builder(JOB, ComponentName(context, AlertsJob::class.java))
                 .setPeriodic(EVERY_MS)
                 .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                .setRequiresBatteryNotLow(true)
                 .setPersisted(true)
                 .build()
         )
+    }
+
+    /** A check is not worth its data at night, or soon after the list was last read. */
+    fun due(context: Context): Boolean {
+        val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+        val since = System.currentTimeMillis() - store(context).getLong(AT, 0)
+        return hour in 6..22 && since !in 0 until EVERY_MS - 5 * 60_000L
     }
 
     /** Signed out: the next student's first list is not news to them. */
@@ -79,7 +93,7 @@ object Alerts {
             val times = count.merge(text, 1, Int::plus)
             fingerprint("$text#$times")
         }.asReversed()
-        store(context).edit().putStringSet(SEEN, marks.toSet()).apply()
+        store(context).edit().putStringSet(SEEN, marks.toSet()).putLong(AT, System.currentTimeMillis()).apply()
         // Counts only: what the alerts say is nobody else's business.
         Log.i("TCIOE", "alerts read: ${alerts.size}, new: ${if (before == null) 0 else marks.count { it !in before }}")
         // The first list seen is history, not news.
@@ -102,7 +116,8 @@ object Alerts {
         manager.notify(
             mark.hashCode(),
             Notification.Builder(context, CHANNEL)
-                .setSmallIcon(R.drawable.ic_class)
+                .setSmallIcon(R.drawable.ic_alert)
+                .setLargeIcon(Icon.createWithResource(context, R.drawable.notify_logo))
                 .setContentTitle(lines.first())
                 .setContentText(body)
                 .setStyle(Notification.BigTextStyle().bigText(body))
@@ -113,6 +128,8 @@ object Alerts {
     }
 }
 
+private val LOOKS = Regex("""\.(css|woff2?|ttf|otf|png|jpe?g|gif|webp|svg|ico)$""", RegexOption.IGNORE_CASE)
+
 /** Opens the portal out of sight, reads the alert list and closes it again. */
 class AlertsJob : JobService() {
     private val handler = Handler(Looper.getMainLooper())
@@ -120,10 +137,12 @@ class AlertsJob : JobService() {
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onStartJob(params: JobParameters): Boolean {
+        if (!Alerts.due(applicationContext)) return false
         val page = runCatching { WebView(applicationContext) }.getOrNull() ?: return false
         web = page
         page.settings.javaScriptEnabled = true
         page.settings.domStorageEnabled = true
+        page.settings.blockNetworkImage = true
         // Nothing is shown, but the page still needs a size to lay itself out.
         page.layout(0, 0, 1080, 2000)
         var looks = 0
@@ -148,6 +167,12 @@ class AlertsJob : JobService() {
             }
         }
         page.webViewClient = object : WebViewClient() {
+            // Only the words are read, so looks are not downloaded.
+            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+                val path = request.url.path.orEmpty()
+                return if (LOOKS.containsMatchIn(path)) WebResourceResponse("text/plain", null, "".byteInputStream()) else null
+            }
+
             override fun onPageFinished(view: WebView, url: String) {
                 if (asked) return
                 asked = true

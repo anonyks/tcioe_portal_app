@@ -23,7 +23,7 @@ Signing out deletes the saved page copies, the picture, the chosen name and the 
 | Install packages | To install its own updates, after Android asks you |
 
 ## Background check
-About every 15 minutes, while you are signed in, the app opens your portal dashboard out of sight to look for new alerts. It changes nothing there and marks nothing as read. To stop the pop-ups, turn off "Portal alerts" in the phone's notification settings for TCIOE.
+About every 30 minutes, between 6 in the morning and 11 at night and unless the battery is low, while you are signed in, the app opens your portal dashboard out of sight to look for new alerts. It changes nothing there and marks nothing as read. To stop the pop-ups, turn off "Portal alerts" in the phone's notification settings for TCIOE.
 
 ## Who the app talks to
 `portal.tcioe.edu.np`, `id.tcioe.edu.np`, `exam.tcioe.edu.np`, other college pages you open, and GitHub to check for a newer version (at most twice a day, with nothing about you). Links you open go to the app or browser you use for them.

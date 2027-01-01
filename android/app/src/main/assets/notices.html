@@ -13,13 +13,14 @@
   .scroll::-webkit-scrollbar { display:none }
   .top { flex:none; background:var(--bg); border-bottom:1px solid var(--line); padding-bottom:8px }
   header { display:flex; align-items:center; gap:2px; height:57px; padding:0 10px 0 12px; border-bottom:1px solid var(--rule); margin-bottom:8px }
-  h1 { flex:1; font-size:13.5px; font-weight:700; margin-left:9px }
+  h1 { flex:1; font-size:15px; font-weight:700; margin-left:9px }
   button { font:600 13px Portal, sans-serif; color:var(--ink); background:none; border:1px solid var(--line); border-radius:18px; padding:8px 12px; white-space:nowrap }
   button.on { background:var(--ink); color:var(--bg); border-color:var(--ink) }
   header button { width:36px; height:36px; padding:0; border:0; display:flex; align-items:center; justify-content:center; color:#6b7280 }
   header button:first-child { width:31px; height:31px }
   header button:first-child svg { width:18px; height:18px }
   header svg { width:20px; height:20px }
+  header button:not(:first-child) { position:relative; top:2px }
   .dark header button { color:#9ca3af }
   .dark header button:first-child { color:#8f8f8f }
   nav { flex:none; height:62px; display:flex; background:var(--bg); border-top:1px solid rgba(128,128,128,.25) }

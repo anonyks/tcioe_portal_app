@@ -103,7 +103,9 @@ class Startup(private val activity: Activity, private val tapped: (String) -> Un
         web.draw(canvas)
         web.evaluateJavascript(
             "location.pathname==='/dashboard' && !!document.querySelector('main h2') && " +
-                "!document.querySelector('main .skeleton, .tcioe-copy, .tcioe-task, .tcioe-offline') && " +
+                // Only placeholders that can be seen: the portal keeps hidden ones on Home for good.
+                "![].some.call(document.querySelectorAll('main .skeleton'), function (n) { return n.getClientRects().length }) && " +
+                "!document.querySelector('.tcioe-copy, .tcioe-task, .tcioe-offline') && " +
                 "!/tcioe-(notes|editing)/.test(document.documentElement.className)"
         ) { whole ->
             if (whole == "true") {

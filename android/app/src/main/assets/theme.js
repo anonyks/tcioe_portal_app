@@ -51,6 +51,14 @@
     PortalApp.crashed(lastError);
   });
 
+  // Whether something visible is still loading. The portal keeps hidden placeholders on Home
+  // for good, which must not count.
+  window.tcioeBusy = function (root) {
+    return !!root && [].some.call(root.querySelectorAll('.skeleton'), function (node) {
+      return node.getClientRects().length > 0;
+    });
+  };
+
   var settle;
   var still = document.createElement('style');
   still.textContent = 'html.tcioe-switching *,html.tcioe-switching *::before,html.tcioe-switching *::after{transition:none!important}';

@@ -125,6 +125,7 @@ class MainActivity : Activity() {
     private var tapped = false
     // Tries even if Android reports no network, which it can do while one works.
     private val tryAgain = Runnable { reload() }
+    private val keepPicture = Runnable { if (onScreen && !appLock.locked) startup.remember(web) }
     private lateinit var spinner: ProgressBar
     private lateinit var startup: Startup
     private var fileCallback: ValueCallback<Array<Uri>>? = null
@@ -707,10 +708,21 @@ class MainActivity : Activity() {
         fun painted() = runOnUiThread {
             spinner.visibility = View.GONE
             startup.hide()
+            // Keep Home's picture as soon as it has settled, not only on leaving the app.
+            root.removeCallbacks(keepPicture)
+            root.postDelayed(keepPicture, 3_000)
         }
 
         @JavascriptInterface
-        fun reportProblem() = runOnUiThread { openOutside(Uri.parse(ISSUES)) }
+        fun reportProblem() = runOnUiThread {
+            choose(
+                this@MainActivity, "Report a problem",
+                "This is for problems with this app, not the college portal. It opens a new issue " +
+                    "on the app's GitHub page (github.com) in your browser. You need a GitHub account.",
+                "Open GitHub" to { openOutside(Uri.parse(ISSUES)) },
+                listOf("Cancel" to {}),
+            )
+        }
 
         @JavascriptInterface
         fun colors(red: Int, green: Int, blue: Int) = runOnUiThread { paintSystemBars(Color.rgb(red, green, blue)) }

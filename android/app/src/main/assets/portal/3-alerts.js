@@ -73,7 +73,7 @@
   var shownPath = '', shownFor = 0, savedPath = '', savedAt = {};
   function keepCopy() {
     if (location.pathname !== shownPath) { shownPath = location.pathname; shownFor = 0; savedPath = ''; }
-    var busy = document.querySelector('.skeleton, .animate-pulse, .tcioe-copy') || document.documentElement.classList.contains('tcioe-notes') || (location.pathname !== '/dashboard' && window.tcioeFailed && window.tcioeFailed());
+    var busy = window.tcioeBusy(document) || document.querySelector('.tcioe-copy') || document.documentElement.classList.contains('tcioe-notes') || (location.pathname !== '/dashboard' && window.tcioeFailed && window.tcioeFailed());
     shownFor = busy ? 0 : shownFor + 1;
     if (shownFor === 2 && savedPath !== shownPath && !(Date.now() - savedAt[shownPath] < 600000)) {
       savedPath = shownPath;

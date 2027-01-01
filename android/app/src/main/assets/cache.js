@@ -97,7 +97,7 @@
   // Tells the app there is something to look at, once per page load.
   function tell(main) {
     if (told || !main || !window.PortalApp || !PortalApp.painted) return;
-    if (!shown && (main.querySelector('.skeleton') || !main.querySelector('h1, h2'))) return;
+    if (!shown && (window.tcioeBusy(main) || !main.querySelector('h1, h2'))) return;
     told = true;
     requestAnimationFrame(function () { requestAnimationFrame(function () { PortalApp.painted(); }); });
   }
@@ -256,7 +256,7 @@
       arrive();
     }
     var main = document.querySelector('main');
-    var loading = !!main && !!main.querySelector('.skeleton');
+    var loading = window.tcioeBusy(main);
     if (held) {
       // A copy standing in for a failed page goes as soon as the live one is well again.
       if (path === under && !(broken && main && !failed(main))) return;
@@ -307,7 +307,7 @@
     if (changed) { changed = false; steady = 0; return; }
     if (steady++) return;
     var main = document.querySelector('main');
-    if (PAGES.indexOf(path) < 0 || !main || main.querySelector('.skeleton') || main.innerText.length < 100 || (path !== '/dashboard' && failed(main))) return;
+    if (PAGES.indexOf(path) < 0 || !main || window.tcioeBusy(main) || main.innerText.length < 100 || (path !== '/dashboard' && failed(main))) return;
     try {
       localStorage.setItem(KEY + path, JSON.stringify({ at: Date.now(), cls: main.className, html: main.innerHTML }));
     } catch (e) {

@@ -39,17 +39,14 @@
   mode.type = 'button';
   mode.className = 'tcioe-mode';
   function modeSwitch() { return document.querySelector('[aria-label="Switch to dark mode"]:not(.tcioe-mode),[aria-label="Switch to light mode"]:not(.tcioe-mode)'); }
-  mode.onclick = function () {
+  window.tcioeFlip = function () {
     var theme = modeSwitch();
-    if (!theme) return;
-    if (!document.startViewTransition || still.matches) return theme.click();
-    var change = document.startViewTransition(function () {
-      theme.click();
-      return new Promise(function (done) { setTimeout(done, 90); });
-    });
-    window.tcioeFading = change.ready;
-    var over = function () { window.tcioeFading = null; };
-    change.finished.then(over, over);
+    if (theme) theme.click();
+  };
+  // The app fades a picture of the whole screen, the phone's bars with it, so nothing leads.
+  mode.onclick = function () {
+    if (!still.matches && window.PortalApp && PortalApp.switchTheme) PortalApp.switchTheme();
+    else window.tcioeFlip();
   };
   function placeButtons() {
     var path = location.pathname;

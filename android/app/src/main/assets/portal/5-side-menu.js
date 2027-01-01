@@ -18,10 +18,7 @@
     if (p[3] < 200) return;
     pageColor = color;
     bar.style.background = color;
-    // While the page cross-fades, the phone's bars wait: they change with it, not ahead of it.
-    var send = function () { PortalApp.colors(p[0], p[1], p[2]); };
-    if (window.tcioeFading) window.tcioeFading.then(send, send);
-    else send();
+    PortalApp.colors(p[0], p[1], p[2]);
   }
 
   window.tcioeRecolor = readColor;

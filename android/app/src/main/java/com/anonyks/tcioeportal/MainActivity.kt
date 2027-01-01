@@ -1,7 +1,9 @@
 package com.anonyks.tcioeportal
 
 import java.io.File
-import android.animation.ValueAnimator
+import android.os.Looper
+import android.os.Handler
+import android.view.PixelCopy
 import android.content.pm.PackageManager
 import android.Manifest
 import android.app.Activity
@@ -447,36 +449,50 @@ class MainActivity : Activity() {
     private fun paintSystemBars(color: Int) {
         darkPage = Color.luminance(color) < 0.4f
         Look.remember(this, darkPage)
-        fadeBars(color)
+        root.setBackgroundColor(color)
+        window.statusBarColor = color
+        window.navigationBarColor = color
         if (Build.VERSION.SDK_INT >= 30) {
             val light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
                 WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-            window.insetsController?.setSystemBarsAppearance(if (darkPage) 0 else light, light)
+            val icons = Runnable { window.insetsController?.setSystemBarsAppearance(if (darkPage) 0 else light, light) }
+            // The status icons turn with the fade, not while the old screen still shows.
+            if (themeCover == null) icons.run() else root.postDelayed(icons, 250)
         }
     }
 
-    private var barColor: Int? = null
-    private var barFade: ValueAnimator? = null
+    private var themeCover: View? = null
 
-    /** The same quarter second the page takes to cross-fade from one theme to the other. */
-    private fun fadeBars(color: Int) {
-        barFade?.cancel()
-        val from = barColor
-        val paint = { shade: Int ->
-            barColor = shade
-            root.setBackgroundColor(shade)
-            window.statusBarColor = shade
-            window.navigationBarColor = shade
-        }
-        if (from == null || from == color) {
-            paint(color)
-            return
-        }
-        barFade = ValueAnimator.ofArgb(from, color).apply {
-            duration = 250
-            addUpdateListener { paint(it.animatedValue as Int) }
-            start()
-        }
+    /**
+     * Switches light and dark behind a picture of the screen as it was, which then fades away.
+     * The page and the phone's bars are one picture, so they change as one.
+     */
+    private fun fadeTheme() {
+        if (themeCover != null) return
+        val flip = { web.evaluateJavascript("window.tcioeFlip && window.tcioeFlip()", null) }
+        val screen = window.decorView as ViewGroup
+        if (screen.width == 0 || screen.height == 0) return flip()
+        val shot = Bitmap.createBitmap(screen.width, screen.height, Bitmap.Config.ARGB_8888)
+        runCatching {
+            PixelCopy.request(window, shot, { result ->
+                if (result != PixelCopy.SUCCESS) {
+                    flip()
+                    return@request
+                }
+                val cover = ImageView(this)
+                cover.setImageBitmap(shot)
+                themeCover = cover
+                screen.addView(cover, ViewGroup.LayoutParams(-1, -1))
+                flip()
+                // Long enough for the page to have drawn itself in the new colours underneath.
+                cover.postDelayed({
+                    cover.animate().alpha(0f).setDuration(220).withEndAction {
+                        screen.removeView(cover)
+                        themeCover = null
+                    }
+                }, 180)
+            }, Handler(Looper.getMainLooper()))
+        }.onFailure { flip() }
     }
 
     /** The web view's copies of pages grow without asking; past the limit they are fetched again. */
@@ -657,6 +673,9 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun online(): Boolean = internetWorks()
+
+        @JavascriptInterface
+        fun switchTheme() = runOnUiThread { fadeTheme() }
 
         @JavascriptInterface
         fun needsFont(): Boolean = !NoticeBoard.font(this@MainActivity).exists()

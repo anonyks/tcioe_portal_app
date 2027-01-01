@@ -22,6 +22,7 @@ import android.os.Bundle
 import android.os.Environment
 import android.os.Message
 import android.os.SystemClock
+import android.util.Log
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -119,6 +120,8 @@ class MainActivity : Activity() {
     private var waits = 0
     private var failedUrl: String? = null
     private var serverError = false
+    private var crashes = 0
+    private var crashedAt = 0L
     private var tapped = false
     // Tries even if Android reports no network, which it can do while one works.
     private val tryAgain = Runnable { reload() }
@@ -585,6 +588,21 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun online(): Boolean = internetWorks()
+
+        /** The portal's page crashed: load it again, twice a minute at most. */
+        @JavascriptInterface
+        fun crashed(cause: String) = runOnUiThread {
+            Log.w("TCIOE", "Portal page crashed: ${cause.take(300)}")
+            val now = SystemClock.elapsedRealtime()
+            if (now - crashedAt > 60_000) crashes = 0
+            crashedAt = now
+            web.alpha = 0f
+            if (++crashes <= 2) reload()
+            else {
+                failedUrl = web.url
+                showError()
+            }
+        }
 
         @JavascriptInterface
         fun menu(path: String) = runOnUiThread {

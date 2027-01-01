@@ -37,6 +37,20 @@
   // Light until the student picks dark with the portal's own button.
   if (!localStorage.getItem('portal.theme')) localStorage.setItem('portal.theme', 'light');
 
+  // When the portal's own code crashes it leaves only "Application error" on screen. The app
+  // loads the page again instead, and notes what broke.
+  var lastError = '', told = false;
+  window.addEventListener('error', function (event) { lastError = String(event.message || ''); });
+  window.addEventListener('unhandledrejection', function (event) { lastError = String(event.reason); });
+  window.tcioeWatch(function () {
+    var title = document.querySelector('h2');
+    if (told || !title || !/^Application error: a (client|server)-side exception/.test(title.textContent)) return;
+    if (!window.PortalApp || !PortalApp.crashed) return;
+    told = true;
+    document.documentElement.style.visibility = 'hidden';
+    PortalApp.crashed(lastError);
+  });
+
   var settle;
   var still = document.createElement('style');
   still.textContent = 'html.tcioe-switching *,html.tcioe-switching *::before,html.tcioe-switching *::after{transition:none!important}';

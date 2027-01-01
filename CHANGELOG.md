@@ -1,15 +1,15 @@
 # Changelog
 
 ## Unreleased
+- If the portal's page crashes with "Application error", the app loads it again by itself.
 - The offline screen no longer shows an error code, and Home is saved for offline even when one of its parts is down.
 - The app draws the side menu itself, so the same menu opens at once whether the portal is quick, slow or unreachable. It replaces the stand-in menu and the Settings card.
 - Offline copies are compressed, and leaving the app does less work.
 - A saved picture no longer stays over a screen you moved on to.
 - Android's raw error page never shows, and the app says when the portal itself is failing.
 - No more black screen while a slow portal reloads.
-- The offline screen and the app's menu have Settings: alert pop-ups, reminder, app lock, about and sign out.
 - When the portal fails to load a page, your last good copy is shown and is not overwritten.
-- Buttons keep working on a slow portal: saved pictures no longer cover the header, a tapped tab answers at once, and the app has its own menu for when the portal's is not ready.
+- Buttons keep working on a slow portal: saved pictures no longer cover the header and a tapped tab answers at once.
 - Offline, the page you are on stays, saved tabs still open, and a small notice says you're offline.
 - The offline screen now reloads by itself once the internet works again, even if Wi-Fi never disconnected.
 - Tapping an alert pop-up opens the alerts list, and the side menu has a switch for pop-ups.

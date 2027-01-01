@@ -14,6 +14,7 @@ import android.graphics.Outline
 import android.graphics.Bitmap
 import android.net.ConnectivityManager
 import android.net.Network
+import android.net.NetworkCapabilities
 import android.net.Uri
 import android.provider.Settings
 import android.os.Build
@@ -110,6 +111,12 @@ class MainActivity : Activity() {
     private lateinit var errorView: FrameLayout
     private var retried = false
     private var network: ConnectivityManager.NetworkCallback? = null
+    private var internet = false
+    private var onScreen = false
+    private var waits = 0
+    private val tryAgain = Runnable {
+        if (getSystemService(ConnectivityManager::class.java).activeNetwork != null) reload() else waitToRetry()
+    }
     private lateinit var spinner: ProgressBar
     private lateinit var startup: Startup
     private var fileCallback: ValueCallback<Array<Uri>>? = null
@@ -196,7 +203,14 @@ class MainActivity : Activity() {
     /** Loads the page by itself when the connection comes back, with nothing to tap. */
     private fun watchNetwork() {
         network = object : ConnectivityManager.NetworkCallback() {
-            override fun onAvailable(available: Network) = runOnUiThread { if (errorView.isShown) reload() }
+            // Fires when internet starts working, also on a network that never disconnected.
+            override fun onCapabilitiesChanged(current: Network, capabilities: NetworkCapabilities) = runOnUiThread {
+                val works = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                if (works && !internet && errorView.isShown) reload()
+                internet = works
+            }
+
+            override fun onLost(lost: Network) = runOnUiThread { internet = false }
         }.also { getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(it) }
     }
 
@@ -249,6 +263,7 @@ class MainActivity : Activity() {
         if (!::updater.isInitialized) return
         // Checked on every return to the app, at most twice a day, whatever the page is doing.
         updater.check(asked = false)
+        onScreen = true
         if (!firstStart && errorView.visibility == View.VISIBLE) reload()
         appLock.onStart(firstStart)
         firstStart = false
@@ -256,6 +271,8 @@ class MainActivity : Activity() {
 
     override fun onStop() {
         super.onStop()
+        onScreen = false
+        root.removeCallbacks(tryAgain)
         appLock.onStop()
     }
 
@@ -428,6 +445,14 @@ class MainActivity : Activity() {
     private fun reload() {
         spinner.visibility = View.VISIBLE
         if (web.url == null) web.loadUrl(HOME) else web.reload()
+    }
+
+    /** While the error screen is up, keeps trying: after 3, 6, 12, 24, then every 30 seconds. */
+    private fun waitToRetry() {
+        root.removeCallbacks(tryAgain)
+        if (!onScreen) return
+        root.postDelayed(tryAgain, minOf(3_000L shl waits, 30_000L))
+        if (waits < 4) waits++
     }
 
     private inner class ScrollReport {
@@ -628,6 +653,8 @@ class MainActivity : Activity() {
                 if (it == "\"https:\"") {
                     retried = false
                     errorView.visibility = View.GONE
+                    waits = 0
+                    root.removeCallbacks(tryAgain)
                 }
             }
         }
@@ -729,6 +756,7 @@ class MainActivity : Activity() {
         )
         startup.hide()
         errorView.visibility = View.VISIBLE
+        waitToRetry()
     }
 
     /** Android 15 draws apps under the status and navigation bars unless they add this space. */

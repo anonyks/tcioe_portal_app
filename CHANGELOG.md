@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- When the portal fails to load a page, your last good copy is shown and is not overwritten.
 - Buttons keep working on a slow portal: saved pictures no longer cover the header, a tapped tab answers at once, and the app has its own menu for when the portal's is not ready.
 - Offline, the page you are on stays, saved tabs still open, and a small notice says you're offline.
 - The offline screen now reloads by itself once the internet works again, even if Wi-Fi never disconnected.

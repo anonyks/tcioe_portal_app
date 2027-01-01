@@ -23,8 +23,11 @@
   ].join('');
   document.documentElement.appendChild(style);
 
-  var shown = null, line = null, shownPath = '', since = 0;
+  var shown = null, line = null, shownPath = '', since = 0, retitled = null;
   function drop() {
+    // The tap did not lead there after all: the header gets its own title back.
+    if (retitled && location.pathname === retitled.at && retitled.node.nodeValue === retitled.to) retitled.node.nodeValue = retitled.from;
+    retitled = null;
     if (shown) shown.remove();
     if (line) line.remove();
     shown = line = null;
@@ -71,6 +74,7 @@
     // Offline, a reload would only swap the page for an error: keep what is on screen.
     if (!online()) { window.tcioeNet(false); return true; }
     if (!router || !router.refresh || !main || path === '/' || path.indexOf('/login') === 0) return false;
+    release();
     var bar = hairline(main.getBoundingClientRect());
     var watch = new PerformanceObserver(function (list) {
       var arrived = list.getEntries().some(function (entry) {
@@ -98,6 +102,21 @@
     requestAnimationFrame(function () { requestAnimationFrame(function () { PortalApp.painted(); }); });
   }
 
+  // The portal's own services fail at times and it says so on the page. Such a page is never
+  // kept, so the last good copy survives.
+  var FAILED = /could(n't| not) load|is unreachable|routine unavailable/i;
+  function failed(main) { return FAILED.test(main.textContent); }
+  window.tcioeFailed = function () {
+    var main = document.querySelector('main');
+    return !!main && failed(main);
+  };
+
+  function title(node) {
+    var walk = document.createTreeWalker(node, NodeFilter.SHOW_TEXT), text;
+    while ((text = walk.nextNode())) if (text.nodeValue.trim() && !text.parentNode.closest('button')) return text;
+    return null;
+  }
+
   // Draws a kept page over the live one.
   function cover(copy, path, box) {
     // The live header stays uncovered, so its menu and buttons go on answering.
@@ -114,7 +133,14 @@
     page.className = copy.cls;
     page.innerHTML = copy.html;
     var twin = header && page.querySelector(':scope > .sticky');
-    if (twin) twin.remove();
+    if (twin) {
+      var mine = title(header), theirs = title(twin);
+      if (mine && theirs && mine.nodeValue !== theirs.nodeValue) {
+        retitled = { node: mine, from: mine.nodeValue, to: theirs.nodeValue, at: location.pathname };
+        mine.nodeValue = theirs.nodeValue;
+      }
+      twin.remove();
+    }
     // It is a picture of the page: it scrolls, but nothing on it acts.
     shown.addEventListener('click', function (event) {
       event.preventDefault();
@@ -126,10 +152,12 @@
 
   // Offline: the page on screen stays, and other tabs show their kept copy over it.
   function online() { return !window.PortalApp || !PortalApp.online || PortalApp.online(); }
-  var note = null, held = '', under = '';
+  var note = null, held = '', under = '', broken = false;
   function release() {
     if (!held) return;
     held = window.tcioeView = '';
+    broken = false;
+    if (note) note.remove();
     drop();
   }
   function say(text) {
@@ -212,12 +240,25 @@
       if (path !== going) drop();
       arrive();
     }
-    if (held) {
-      if (path === under) return;
-      release();
-    }
     var main = document.querySelector('main');
     var loading = !!main && !!main.querySelector('.skeleton');
+    if (held) {
+      // A copy standing in for a failed page goes as soon as the live one is well again.
+      if (path === under && !(broken && main && !failed(main))) return;
+      release();
+    }
+    // Home is left alone: only a part of it fails, and the rest of it still works.
+    if (main && !loading && path !== '/dashboard' && PAGES.indexOf(path) >= 0 && failed(main)) {
+      var old = stored(path);
+      if (old && !FAILED.test(old.html)) {
+        drop();
+        cover(old, path, main.getBoundingClientRect());
+        held = under = path;
+        broken = true;
+        say("Portal can't load this - saved copy");
+        return;
+      }
+    }
     if (shown && (path !== shownPath || (!loading && main && complete(main)))) drop();
     if (line && !shown && !loading) drop();
     if (!loading || shown || !document.body) return;
@@ -238,7 +279,7 @@
     if (changed) { changed = false; steady = 0; return; }
     if (steady++) return;
     var main = document.querySelector('main');
-    if (PAGES.indexOf(path) < 0 || !main || main.querySelector('.skeleton') || main.innerText.length < 100) return;
+    if (PAGES.indexOf(path) < 0 || !main || main.querySelector('.skeleton') || main.innerText.length < 100 || failed(main)) return;
     try {
       localStorage.setItem(KEY + path, JSON.stringify({ at: Date.now(), cls: main.className, html: main.innerHTML }));
     } catch (e) {

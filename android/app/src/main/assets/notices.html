@@ -2,13 +2,16 @@
 <html>
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <style>
   :root { --rule:#e5e7eb; --bg:#fff; --card:#fff; --ink:#14161a; --soft:#5f6673; --line:#e5e7eb }
   .dark { --rule:#1f1f1f; --bg:#000; --card:#141518; --ink:#f3f4f6; --soft:#9ca3af; --line:#2a2e37 }
   * { box-sizing:border-box; margin:0; -webkit-tap-highlight-color:transparent }
-  body { background:var(--bg); color:var(--ink); font:15px/1.45 Portal, sans-serif; padding-bottom:82px }
-  .top { position:sticky; top:0; z-index:2; background:var(--bg); border-bottom:1px solid var(--line); padding-bottom:8px }
+  body { background:var(--bg); color:var(--ink); font:15px/1.45 Portal, sans-serif; height:100vh; display:flex; flex-direction:column; overflow:hidden }
+  /* Only the list scrolls, so the top bar and the bottom bar cannot move or resize. */
+  .scroll { flex:1; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding-bottom:20px }
+  .scroll::-webkit-scrollbar { display:none }
+  .top { flex:none; background:var(--bg); border-bottom:1px solid var(--line); padding-bottom:8px }
   header { display:flex; align-items:center; gap:2px; height:57px; padding:0 10px 0 12px; border-bottom:1px solid var(--rule); margin-bottom:8px }
   h1 { flex:1; font-size:13.5px; font-weight:700; margin-left:9px }
   button { font:600 13px Portal, sans-serif; color:var(--ink); background:none; border:1px solid var(--line); border-radius:18px; padding:8px 12px; white-space:nowrap }
@@ -19,7 +22,7 @@
   header svg { width:20px; height:20px }
   .dark header button { color:#9ca3af }
   .dark header button:first-child { color:#8f8f8f }
-  nav { position:fixed; left:0; right:0; bottom:0; height:62px; z-index:3; display:flex; background:var(--bg); border-top:1px solid rgba(128,128,128,.25) }
+  nav { flex:none; height:62px; display:flex; background:var(--bg); border-top:1px solid rgba(128,128,128,.25) }
   nav button { flex:1; border:0; border-radius:0; padding:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; font-weight:600; font-size:11px; color:#4b5563 }
   nav button.on { background:none; color:#14161a }
   .dark nav button { color:#8b919c }
@@ -53,16 +56,18 @@
   <div class="chips" id="views"></div>
   <div class="chips" id="kinds"></div>
 </div>
+<div class="scroll" id="scroll">
 <p class="note"><span id="state"></span><button id="change" hidden></button></p>
 <div class="ask" id="ask" hidden></div>
 <div class="line" id="line" role="progressbar" aria-label="Loading" hidden></div>
 <main id="list"></main>
 <button class="more" id="more" hidden>Show older notices</button>
+</div>
 <nav>
   <button onclick="Board.nav('/dashboard')"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg><span>Home</span></button>
   <button onclick="Board.nav('/routine')"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 10h18M8 2v4M16 2v4"/></svg><span>Routine</span></button>
   <button onclick="Board.nav('/classroom')"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9.5 12 5l10 4.5L12 14z"/><path d="M6 11.5V17c3 2.5 9 2.5 12 0v-5.5M22 9.5V15"/></svg><span>Classroom</span></button>
-  <button class="on" onclick="scrollTo({top:0,behavior:'smooth'})"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h10l4 4v14H5z"/><path d="M9 12h6M9 16h6"/></svg><span>Notices</span></button>
+  <button class="on" onclick="document.getElementById('scroll').scrollTo({top:0,behavior:'smooth'})"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h10l4 4v14H5z"/><path d="M9 12h6M9 16h6"/></svg><span>Notices</span></button>
 </nav>
 <script>
 // This page is given the college website's own address, so it can read the public notice list
@@ -188,10 +193,12 @@ function load(older) {
     offset += STEP;
     if (!words && (view === 'mine' || view === 'all') && !older) Board.save(JSON.stringify({ items: items }));
     $('line').hidden = true;
+    Board.loaded();
     draw('');
   }).catch(function () {
     if (mine !== run) return;
     $('line').hidden = true;
+    Board.loaded();
     draw(items.length ? "Couldn't reach the college. Showing saved notices." : "Couldn't load notices. Check your connection.");
   });
 }
@@ -276,6 +283,11 @@ $('search').oninput = function () {
   clearTimeout(typing);
   typing = setTimeout(function () { words = $('search').value.trim(); items = []; load(); }, 400);
 };
+
+// A pull refreshes only when it starts with the list at its top, and not on the bars.
+document.addEventListener('touchstart', function (event) {
+  Board.touched(!!event.target.closest('#scroll') && $('scroll').scrollTop <= 0);
+}, { capture: true, passive: true });
 
 try { items = JSON.parse(Board.saved()).items || []; } catch (e) { items = []; }
 items = items.filter(function (item) { return item.uuid; });

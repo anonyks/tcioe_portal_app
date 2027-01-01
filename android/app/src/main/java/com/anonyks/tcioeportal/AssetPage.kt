@@ -3,6 +3,7 @@ package com.anonyks.tcioeportal
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.Dialog
+import android.view.View
 import android.view.Window
 import android.webkit.WebView
 import android.widget.FrameLayout
@@ -16,6 +17,7 @@ fun showAssetPage(
     name: String,
     address: String? = null,
     animation: Int = R.style.Sheet,
+    wrap: (WebView) -> View = { it },
     bridge: (Dialog, WebView) -> Any,
 ): Dialog {
     val dialog = Dialog(activity, android.R.style.Theme_DeviceDefault_DayNight)
@@ -23,11 +25,13 @@ fun showAssetPage(
     page.settings.javaScriptEnabled = true
     // The portal's pages show no scrollbar, so the app's own do not either.
     page.isVerticalScrollBarEnabled = false
+    page.settings.setSupportZoom(false)
+    page.overScrollMode = View.OVER_SCROLL_NEVER
     page.addJavascriptInterface(bridge(dialog, page), name)
     dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
     val frame = FrameLayout(activity)
     frame.setBackgroundColor(screenColor(dark))
-    frame.addView(page, FrameLayout.LayoutParams(-1, -1))
+    frame.addView(wrap(page), FrameLayout.LayoutParams(-1, -1))
     fitSystemBars(frame)
     dialog.setContentView(frame)
     dialog.setOnDismissListener { page.destroy() }

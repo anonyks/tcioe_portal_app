@@ -9,7 +9,10 @@ import java.io.File
 import android.widget.Toast
 import android.app.Dialog
 import android.content.Context
+import android.view.ViewGroup
 import android.webkit.JavascriptInterface
+import android.webkit.WebView
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 
 /** The page that lists notices is given this address, so it may read the website's public list. */
 private const val SITE = "https://tcioe.edu.np/app-notices"
@@ -38,9 +41,29 @@ class NoticeBoard(
 
     private val saved = activity.getSharedPreferences("notices", Context.MODE_PRIVATE)
     private lateinit var dialog: Dialog
+    private lateinit var refresh: SwipeRefreshLayout
+    private lateinit var page: WebView
+    // Whether the list is at its top, which the web view cannot tell: it scrolls inside the page.
+    @Volatile private var atTop = true
 
     fun show() {
-        dialog = showAssetPage(activity, dark, "notices.html", "Board", SITE, R.style.Fade) { _, _ -> Bridge() }
+        dialog = showAssetPage(activity, dark, "notices.html", "Board", SITE, R.style.Fade, ::pullable) { _, _ -> Bridge() }
+    }
+
+    /** Pull down to fetch the notices again, as on the portal's pages. */
+    private fun pullable(view: WebView): SwipeRefreshLayout {
+        page = view
+        refresh = SwipeRefreshLayout(activity)
+        refresh.addView(view, ViewGroup.LayoutParams(-1, -1))
+        refresh.setOnChildScrollUpCallback { _, _ -> !atTop }
+        refresh.setColorSchemeColors(activity.getColor(R.color.refresh_spinner))
+        refresh.setProgressBackgroundColorSchemeColor(activity.getColor(R.color.background))
+        refresh.setOnRefreshListener {
+            page.evaluateJavascript("load()", null)
+            // The college website can take a minute; the circle does not spin that long.
+            refresh.postDelayed({ refresh.isRefreshing = false }, 12_000)
+        }
+        return refresh
     }
 
     fun close() {
@@ -54,6 +77,14 @@ class NoticeBoard(
     }
 
     private inner class Bridge {
+        @JavascriptInterface
+        fun touched(top: Boolean) {
+            atTop = top
+        }
+
+        @JavascriptInterface
+        fun loaded() = activity.runOnUiThread { refresh.isRefreshing = false }
+
         @JavascriptInterface
         fun saved(): String = saved.getString("list", "") ?: ""
 

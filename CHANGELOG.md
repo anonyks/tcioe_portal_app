@@ -8,7 +8,8 @@
 - Pages fade in without sliding. A saved copy hands over to the live page without a blink, and
   Routine opens straight at today.
 - One loading line at a time, not two.
-- The top bar of Notices matches the other pages, in the same typeface.
+- The top bar of Notices matches the other pages, in the same typeface, stays put while the
+  list scrolls, and a pull down refreshes the list.
 - Notices has the same header and bottom bar as the other pages, and fades in.
 - The bug button first says what it does and where it will take you.
 - Starting the app shows Home's picture at once, the picture leaves within seconds, and tapping it no longer opens the menu.

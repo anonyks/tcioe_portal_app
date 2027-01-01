@@ -542,14 +542,6 @@ class MainActivity : Activity() {
         override fun saved(path: String) = savedPages.has(path)
 
         override fun open(path: String) {
-            if (path.startsWith("add:")) {
-                val page = path.removePrefix("add:")
-                // Without the portal's button to press, its page is the next best place.
-                web.evaluateJavascript("!!(window.tcioeAdd && window.tcioeAdd(${JSONObject.quote(page)}))") { pressed ->
-                    if (pressed != "true") open(page)
-                }
-                return
-            }
             if (!path.startsWith("/")) {
                 val link = Uri.parse(path)
                 if (link.scheme == "https") openOutside(link)

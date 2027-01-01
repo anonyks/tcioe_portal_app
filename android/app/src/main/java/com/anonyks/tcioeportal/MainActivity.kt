@@ -55,6 +55,7 @@ private const val HOME = "https://portal.tcioe.edu.np/dashboard"
 private const val CACHE_LIMIT = 24L * 1024 * 1024
 private const val ASK_NOTIFY = 7
 private const val ASK_TODO = 8
+private const val ASK_ALERTS = 13
 private const val FRONT = "https://portal.tcioe.edu.np/"
 private const val PICK_FILE = 1
 
@@ -181,6 +182,7 @@ class MainActivity : Activity() {
         // A phone that force-closes the app drops its timers, so set them again on every start.
         Reminders.schedule(this)
         Todos.schedule(this)
+        Alerts.schedule(this)
         if (savedInstanceState == null || web.restoreState(savedInstanceState) == null) {
             web.loadUrl(HOME)
         }
@@ -404,6 +406,7 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun signedOut() = runOnUiThread {
             savedPages.clear()
+            Alerts.forget(this@MainActivity)
             notices().edit().remove("course").apply()
         }
 
@@ -437,6 +440,20 @@ class MainActivity : Activity() {
         fun openInBrowser(address: String) {
             val url = Uri.parse(address)
             if (url.scheme == "https" && isCollegeHost(url.host)) runOnUiThread { openOutside(url) }
+        }
+
+        @JavascriptInterface
+        fun alertsChanged() = runOnUiThread {
+            if (Uri.parse(web.url.orEmpty()).host != "portal.tcioe.edu.np") return@runOnUiThread
+            // Asked for once, when there are first alerts to announce.
+            val asked = getSharedPreferences("alerts", MODE_PRIVATE)
+            if (Build.VERSION.SDK_INT >= 33 && !asked.getBoolean("asked", false) &&
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            ) {
+                asked.edit().putBoolean("asked", true).apply()
+                requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), ASK_ALERTS)
+            }
+            web.evaluateJavascript(Alerts.READ) { Alerts.seen(this@MainActivity, it ?: "[]") }
         }
 
         @JavascriptInterface

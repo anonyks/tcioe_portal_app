@@ -33,6 +33,7 @@
     if (copy === keptAlerts) return;
     keptAlerts = copy;
     try { localStorage.setItem(ALERTS, copy); } catch (full) {}
+    if (PortalApp.alertsChanged) PortalApp.alertsChanged();
   }
   function lastAlerts() {
     try { return JSON.parse(localStorage.getItem(ALERTS)); } catch (bad) { return null; }

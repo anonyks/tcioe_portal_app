@@ -500,6 +500,8 @@ class MainActivity : Activity() {
 
     private fun reload() {
         spinner.visibility = View.VISIBLE
+        // A slow portal leaves a reload blank for many seconds: Home's picture stands in.
+        if (errorView.visibility != View.VISIBLE && Uri.parse(web.url.orEmpty()).path == "/dashboard") startup.show(root)
         // After a failure, open that address afresh: reload() can repeat the wrong history entry.
         val failed = failedUrl
         when {
@@ -650,7 +652,10 @@ class MainActivity : Activity() {
 
         /** The page has something on screen, so the start-up picture can go. */
         @JavascriptInterface
-        fun painted() = runOnUiThread { startup.hide() }
+        fun painted() = runOnUiThread {
+            spinner.visibility = View.GONE
+            startup.hide()
+        }
 
         @JavascriptInterface
         fun reportProblem() = runOnUiThread { openOutside(Uri.parse(ISSUES)) }
@@ -701,7 +706,6 @@ class MainActivity : Activity() {
             }
             // Add the app's layout with the first frame, so it does not pop in later.
             view.evaluateJavascript(pageScript, null)
-            spinner.visibility = View.GONE
             hideSplash()
         }
 

@@ -23,7 +23,7 @@ class Startup(private val activity: Activity, private val tapped: () -> Unit) {
     private var cover: View? = null
 
     fun show(root: FrameLayout) {
-        if (!file.exists()) return
+        if (cover != null || !file.exists()) return
         val picture = BitmapFactory.decodeFile(file.path) ?: return
         val frame = FrameLayout(activity)
         frame.setBackgroundColor(activity.getColor(R.color.background))

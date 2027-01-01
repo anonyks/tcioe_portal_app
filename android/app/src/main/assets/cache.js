@@ -141,10 +141,15 @@
       }
       twin.remove();
     }
-    // It is a picture of the page: it scrolls, but nothing on it acts.
+    // It is a picture of the page: its links still lead somewhere, and any other tap says why
+    // nothing happened.
     shown.addEventListener('click', function (event) {
       event.preventDefault();
       event.stopPropagation();
+      var link = event.target.closest('a[href]');
+      var real = link && document.querySelector('aside a[href="' + link.getAttribute('href') + '"]');
+      if (real) real.click();
+      else if (!held) say(online() ? 'Still loading the live page' : "You're offline - saved copy");
     }, true);
     document.body.appendChild(shown);
     if (window.tcioeEnter) window.tcioeEnter(page);
@@ -269,10 +274,12 @@
     }
     if (shown && (path !== shownPath || (!loading && main && complete(main)))) drop();
     if (line && !shown && !loading) drop();
+    if (note && !shown && !held && !ill && online()) note.remove();
     // A part of a page can stay a placeholder for good when its service is down. The live page
     // must not be left under a picture for that, with its buttons dead.
     if (stale !== path) stale = '';
-    if (shown && !held && Date.now() - since > 8000 && main && main.querySelector('h1, h2')) { stale = path; drop(); }
+    var patience = main && failed(main) ? 8000 : 30000;
+    if (shown && !held && Date.now() - since > patience && main && main.querySelector('h1, h2')) { stale = path; drop(); }
     if (!loading || shown || !document.body || stale) return;
     var copy = PAGES.indexOf(path) >= 0 && stored(path);
     if (!copy) return;

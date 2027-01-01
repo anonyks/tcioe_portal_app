@@ -23,18 +23,7 @@
 
   window.tcioeRecolor = readColor;
 
-  // A switch for the app lock, in the side menu above "Log out".
-  var lockSwitch = document.createElement('button');
-  lockSwitch.type = 'button';
-  lockSwitch.onclick = function () { PortalApp.toggleLock(); };
   // Reminders 10 minutes before class are set from the routine as this page lists it.
-  var remindSwitch = document.createElement('button');
-  remindSwitch.type = 'button';
-  remindSwitch.onclick = function () { PortalApp.toggleReminders(); };
-  // New portal alerts as phone pop-ups.
-  var alertSwitch = document.createElement('button');
-  alertSwitch.type = 'button';
-  alertSwitch.onclick = function () { PortalApp.toggleAlerts(); };
   var sentRoutine = '';
   function readRoutine() {
     if (location.pathname !== '/routine' || document.querySelector('.tcioe-copy')) return;
@@ -58,83 +47,58 @@
     PortalApp.routine(json);
   }
 
-  // One of the app's switches, drawn again only when it flips.
-  function draw(row, on, paths, label) {
-    var state = String(on);
-    if (row.getAttribute('aria-checked') === state) return;
-    row.setAttribute('role', 'switch');
-    row.setAttribute('aria-checked', state);
-    row.innerHTML = icon(paths) + '<span>' + label + '</span><i class="tcioe-toggle"></i>';
-  }
-
-  // The app's rows go in the menu's scrolling list under their own heading, spaced like the
-  // portal's sections, so the pinned foot stays as the portal made it.
-  var group = null;
-  function appSection(menu) {
-    if (!menu) return null;
-    if (group && menu.contains(group.box)) return group;
-    if (group) group.box.remove();
-    // The list is whatever scrolls around the menu's last page link, whatever it is built of.
-    var links = [].filter.call(menu.querySelectorAll('a[href^="/"]'), function (a) {
-      return a.pathname !== location.pathname && a.querySelector('svg') && !/^(Help|Log out)/.test(a.textContent.trim());
-    });
-    var link = links[links.length - 1], list = link && link.parentNode;
-    while (list && list !== menu && !/auto|scroll/.test(getComputedStyle(list).overflowY)) list = list.parentNode;
-    if (!list || list === menu) return null;
-    var block = link;
-    while (block.parentNode !== list) block = block.parentNode;
-    var box = document.createElement('div');
-    box.className = 'tcioe-app';
-    box.innerHTML = '<p>App</p>';
-    // Inside the block that holds the links, so the rows line up with them.
-    (block === link ? list : block).appendChild(box);
-    group = { box: box, list: box, row: link.className };
-    return group;
-  }
-
-  function placeLockSwitch() {
-    var logOut = [].slice.call(document.querySelectorAll('aside button, aside a')).filter(function (node) {
-      return node !== lockSwitch && node.textContent.trim() === 'Log out';
+  // The app draws the side menu itself, so it opens even when the portal is slow or gone. This
+  // reads the portal's own entries for it, from the menu the page holds, shown or not.
+  var sentMenu = '';
+  function learnMenu() {
+    var aside = [].slice.call(document.querySelectorAll('aside')).sort(function (a, b) {
+      return b.querySelectorAll('a[href]').length - a.querySelectorAll('a[href]').length;
     })[0];
-    if (!ready(logOut)) return;
-    var helpRow = [].slice.call(document.querySelectorAll('aside a')).filter(function (node) {
-      return /^Help/.test(node.textContent.trim());
-    })[0];
-    var locks = PortalApp.lockSupported();
-    draw(alertSwitch, PortalApp.alertsOn(), '<rect x="6" y="3" width="12" height="18" rx="2.5"/><path d="M10 7h4"/>', 'Alert pop-ups');
-    draw(remindSwitch, PortalApp.reminderOn(), '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a2 2 0 0 0 3.4 0"/>', 'Reminder');
-    if (locks) draw(lockSwitch, PortalApp.lockOn(), '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>', 'App lock');
-    var rows = locks ? [alertSwitch, remindSwitch, lockSwitch, aboutSwitch] : [alertSwitch, remindSwitch, aboutSwitch];
-    var home = appSection(logOut.closest('aside'));
-    // Without the expected list, they keep to the foot of the menu.
-    var list = home ? home.list : logOut.parentNode;
-    var next = home ? null : logOut;
-    // The portal's icons are a little smaller than the app's buttons use.
-    var other = (helpRow || logOut).querySelector('svg');
-    var size = other ? getComputedStyle(other).width : '';
-    for (var i = rows.length - 1; i >= 0; i--) {
-      var row = rows[i];
-      if (row.parentNode !== list || row.nextSibling !== next) {
-        row.className = home ? home.row : (helpRow || logOut).className;
-        row.style.width = '100%';
-        row.style.textAlign = 'left';
-        list.insertBefore(row, next);
+    if (!aside) return;
+    var items = [], title = '', head = '', links = 0;
+    [].forEach.call(aside.querySelectorAll('*'), function (node) {
+      if (node.closest('button, svg')) return;
+      var text = node.textContent.trim();
+      var link = node.closest('a[href]');
+      if (link) {
+        var picture = node === link && link.querySelector('svg');
+        // A link without an icon above the entries is the logo, which names the college.
+        if (!links && text && !link.querySelector('svg')) title = text;
+        if (!picture || !text) return;
+        if (head) items.push({ head: head });
+        head = '';
+        links++;
+        items.push({ path: link.getAttribute('href'), label: text, icon: picture.innerHTML });
+      } else if (!node.firstElementChild && text.length > 1 && text.length < 30) {
+        if (links) head = text; else title = text;
       }
-      var picture = row.querySelector('svg');
-      if (picture && size && picture.style.width !== size) picture.style.width = picture.style.height = size;
-      next = row;
-    }
+    });
+    var json = JSON.stringify({ title: title, items: items });
+    if (links < 3 || json === sentMenu) return;
+    sentMenu = json;
+    PortalApp.sideMenu(json);
   }
+
+  function asideControl(match) {
+    return [].filter.call(document.querySelectorAll('aside a, aside button'), match)[0];
+  }
+  // A page picked in the app's menu: pressed in the portal's own, so it swaps without reloading.
+  window.tcioeGo = function (path) {
+    var link = asideControl(function (node) { return node.getAttribute('href') === path; });
+    if (link) link.click();
+    return !!link;
+  };
+  // Signing out is the portal's to do; the app only presses its button.
+  window.tcioeLogOut = function () {
+    var button = asideControl(function (node) { return node.textContent.trim() === 'Log out'; });
+    if (button) button.click();
+    return !!button;
+  };
 
   document.addEventListener('click', function (event) {
     var button = event.target.closest('aside button, aside a');
     if (button && button.textContent.trim() === 'Log out') PortalApp.logOut();
   }, true);
-
-  var aboutSwitch = document.createElement('button');
-  aboutSwitch.type = 'button';
-  aboutSwitch.innerHTML = icon('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/>') + '<span>About this app</span>';
-  aboutSwitch.onclick = function () { PortalApp.about(); };
 
   // The portal's bug button reports to the college site. In this app it opens the project's
   // GitHub issues instead.

@@ -105,9 +105,10 @@
   // The portal's own services fail at times and it says so on the page. Such a page is never
   // kept, so the last good copy survives.
   var FAILED = /could(n't| not) load|is unreachable|routine unavailable|request failed \(\d{3}\)/i;
-  var verdict = null;
+  var verdict = null, judged = null;
   function failed(main) {
-    if (verdict === null) verdict = FAILED.test(main.textContent);
+    // Kept per element: a swapped page brings a new one, which has to be read afresh.
+    if (verdict === null || judged !== main) verdict = FAILED.test((judged = main).textContent);
     return verdict;
   }
   window.tcioeFailed = function () {
@@ -191,12 +192,11 @@
   // Opening another page offline would end in an error screen, so it is caught here.
   window.addEventListener('click', function (event) {
     if (!event.target.closest) return;
-    // The portal's menu does nothing until its own scripts have arrived: offer the app's.
-    if (event.target.closest('[aria-label="Open navigation"]')) {
-      setTimeout(function () {
-        var close = document.querySelector('[aria-label="Close navigation"]');
-        if (!(close && close.getBoundingClientRect().x >= 0) && window.PortalApp && PortalApp.menu) PortalApp.menu();
-      }, 600);
+    // The menu button opens the app's own menu, which does not wait for the portal.
+    if (window.PortalApp && PortalApp.menu && event.target.closest('[aria-label="Open navigation"]')) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      PortalApp.menu(window.tcioeView || location.pathname);
       return;
     }
     var link = event.target.closest('a[href]');

@@ -64,7 +64,6 @@ class SavedPages(private val activity: Activity) {
         folder.listFiles()?.forEach { it.delete() }
     }
 
-    val all get() = pages.toList()
 
     /** Shows the copy of this page, if one was kept. */
     fun open(path: String): Boolean {
@@ -74,20 +73,10 @@ class SavedPages(private val activity: Activity) {
         return true
     }
 
+    fun has(path: String) = path in pages && file(path).exists()
+
     fun close() {
         showing?.dismiss()
-    }
-
-    fun choose() {
-        val saved = pages.filterKeys { file(it).exists() }.toList()
-        if (saved.isEmpty()) {
-            Toast.makeText(activity, "No pages saved yet. Open them once while online.", Toast.LENGTH_LONG).show()
-            return
-        }
-        choose(
-            activity, "Saved pages", "Copies kept on this phone for reading without a connection.",
-            null, saved.map { (path, name) -> name to { show(path, name) } },
-        )
     }
 
     /** Scripts stay off: this is a picture of the page as it was, not the live portal. */

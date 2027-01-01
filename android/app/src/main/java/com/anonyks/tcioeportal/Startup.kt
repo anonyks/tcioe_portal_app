@@ -22,6 +22,7 @@ class Startup(private val activity: Activity, private val tapped: () -> Unit) {
 
     private val file = File(activity.filesDir, "home.jpg")
     private var cover: View? = null
+    val showing get() = cover != null
 
     fun show(root: FrameLayout) {
         if (cover != null || !file.exists()) return

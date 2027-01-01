@@ -1,0 +1,118 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none}
+  html,body{height:100%;overflow:hidden;font:15px/1.3 system-ui,sans-serif;background:transparent}
+  body{--page:#fff;--ink:#14161a;--muted:#5f6673;--press:rgba(128,128,128,.14);color:var(--ink)}
+  body.dark{--page:#0b0b0d;--ink:#f3f4f6;--muted:#9ca3af}
+  #shade{position:fixed;inset:0;background:rgba(0,0,0,.55);opacity:0;transition:opacity .18s}
+  nav{position:fixed;top:0;bottom:0;left:0;width:min(82%,320px);display:flex;flex-direction:column;background:var(--page);transform:translateX(-100%);transition:transform .22s cubic-bezier(.2,.8,.2,1)}
+  .open #shade{opacity:1}
+  .open nav{transform:none}
+  header{display:flex;align-items:center;gap:12px;padding:16px 12px 12px 20px;font-size:19px;font-weight:700}
+  header img{width:32px;height:32px}
+  header button{margin-left:auto;width:36px;height:36px;justify-content:center;padding:0}
+  #list{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:0 10px 12px}
+  #foot{padding:4px 10px 10px}
+  h2{margin:20px 0 6px;padding:0 10px;font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+  button{display:flex;align-items:center;gap:14px;width:100%;min-height:40px;padding:8px 10px;border:0;border-radius:12px;background:none;color:var(--muted);font:inherit;text-align:left}
+  button:active{background:var(--press)}
+  button.on{background:var(--press);color:var(--ink);font-weight:600}
+  button.off{opacity:.35}
+  svg{flex:none;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  i{flex:none;margin-left:auto;width:30px;height:17px;border-radius:9px;background:rgba(128,128,128,.4);position:relative}
+  i::after{content:"";position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:7px;background:#fff;transition:transform .2s}
+  [aria-checked="true"] i{background:#16a34a}
+  [aria-checked="true"] i::after{transform:translateX(13px)}
+</style>
+<div id="shade"></div>
+<nav>
+  <header></header>
+  <div id="list"></div>
+  <div id="foot"></div>
+</nav>
+<script>
+  var ICONS = {
+    close: '<path d="M18 6 6 18M6 6l12 12"/>',
+    page: '<path d="M5 3h10l4 4v14H5z"/><path d="M9 12h6M9 16h6"/>',
+    alerts: '<rect x="6" y="3" width="12" height="18" rx="2.5"/><path d="M10 7h4"/>',
+    reminder: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a2 2 0 0 0 3.4 0"/>',
+    lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+    about: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7h.01"/>',
+    out: '<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>'
+  };
+  var SHAPES = ['path', 'circle', 'rect', 'line', 'polyline', 'polygon', 'ellipse', 'g'];
+
+  // Icons arrive as markup from the portal: only plain shapes are copied out of it.
+  function icon(markup) {
+    var NS = 'http://www.w3.org/2000/svg';
+    var made = document.createElementNS(NS, 'svg');
+    made.setAttribute('viewBox', '0 0 24 24');
+    var read = new DOMParser().parseFromString('<svg xmlns="' + NS + '">' + markup + '</svg>', 'image/svg+xml');
+    (function copy(from, to) {
+      [].forEach.call(from.children, function (node) {
+        if (SHAPES.indexOf(node.localName) < 0) return;
+        var shape = document.createElementNS(NS, node.localName);
+        [].forEach.call(node.attributes, function (a) {
+          if (!/^on|href|style/i.test(a.name)) shape.setAttribute(a.name, a.value);
+        });
+        to.appendChild(shape);
+        copy(node, shape);
+      });
+    })(read.documentElement, made);
+    return made;
+  }
+
+  function row(picture, label, act) {
+    var button = document.createElement('button');
+    button.appendChild(icon(picture));
+    button.appendChild(document.createElement('span')).textContent = label;
+    button.onclick = act;
+    return button;
+  }
+  function toggle(name, label, on) {
+    var button = row(ICONS[name], label, function () { Menu.flip(name); });
+    button.setAttribute('role', 'switch');
+    button.setAttribute('aria-checked', String(on));
+    button.appendChild(document.createElement('i'));
+    return button;
+  }
+  function leave(then) {
+    document.body.classList.remove('open');
+    setTimeout(then || function () { Menu.close(); }, 180);
+  }
+
+  function draw() {
+    var data = JSON.parse(Menu.data());
+    document.body.classList.toggle('dark', data.dark);
+    var header = document.querySelector('header'), list = document.getElementById('list'), foot = document.getElementById('foot');
+    var at = list.scrollTop;
+    header.textContent = list.textContent = foot.textContent = '';
+    header.appendChild(document.createElement('img')).src = data.logo;
+    header.appendChild(document.createElement('span')).textContent = data.title;
+    var close = header.appendChild(row(ICONS.close, '', function () { leave(); }));
+    close.setAttribute('aria-label', 'Close');
+
+    data.items.forEach(function (item) {
+      if (item.head) { list.appendChild(document.createElement('h2')).textContent = item.head; return; }
+      var button = row(item.icon || ICONS.page, item.label, function () { leave(function () { Menu.open(item.path); }); });
+      if (item.path === data.current) button.className = 'on';
+      if (item.off) button.className = 'off';
+      (/^Help/.test(item.label) ? foot : list).appendChild(button);
+    });
+    list.appendChild(document.createElement('h2')).textContent = 'App';
+    list.appendChild(toggle('alerts', 'Alert pop-ups', data.alerts));
+    list.appendChild(toggle('reminder', 'Reminder', data.reminder));
+    if (data.lock !== undefined) list.appendChild(toggle('lock', 'App lock', data.lock));
+    list.appendChild(row(ICONS.about, 'About this app', function () { Menu.about(); }));
+    foot.appendChild(row(ICONS.out, 'Log out', function () { Menu.logOut(); }));
+    list.scrollTop = at;
+  }
+
+  // Set up before drawing, so a menu that fails to draw can still be closed.
+  document.getElementById('shade').onclick = function () { leave(); };
+  requestAnimationFrame(function () { requestAnimationFrame(function () { document.body.classList.add('open'); }); });
+  draw();
+</script>

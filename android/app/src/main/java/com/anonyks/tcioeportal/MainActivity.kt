@@ -49,6 +49,7 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import android.window.OnBackInvokedDispatcher
+import org.json.JSONObject
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewCompat
@@ -91,6 +92,7 @@ class MainActivity : Activity() {
     private var lastBack = 0L
     private val savedPages by lazy { SavedPages(this) }
     private val appLock by lazy { AppLock(this) }
+    private val sideMenu by lazy { SideMenu(this, menuHost) }
     private var firstStart = true
     private lateinit var updater: Updater
     private lateinit var downloads: Downloads
@@ -178,7 +180,10 @@ class MainActivity : Activity() {
         root.addView(refresh)
         root.addView(errorView)
         root.addView(spinner, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
-        startup = Startup(this) { quickMenu("Still loading") }
+        startup = Startup(this) {
+            menuPath = null
+            sideMenu.show()
+        }
         if (savedInstanceState == null) startup.show(root)
         if (savedInstanceState == null) showSplash(root)
         keepClearOfSystemBars(root)
@@ -441,20 +446,6 @@ class MainActivity : Activity() {
         }
     }
 
-    /** The side menu's app settings, for when the portal's page is not there to hold them. */
-    private fun settings() {
-        fun state(on: Boolean) = if (on) "on" else "off"
-        val rows = mutableListOf<Pair<String, () -> Unit>>(
-            "Alert pop-ups: ${state(Alerts.on(this))}" to { switchAlerts() },
-            "Reminder: ${state(Reminders.on(this))}" to { switchReminders() },
-        )
-        if (appLock.supported) rows.add("App lock: ${state(appLock.enabled)}" to { appLock.toggle() })
-        rows.add("About this app" to { openAbout() })
-        rows.add("Sign out" to { confirmSignOut() })
-        choose(this, "Settings", null, null, rows)
-    }
-
-    /** Works with no connection: the sign-in and everything kept of it leaves this phone. */
     private fun confirmSignOut() {
         choose(
             this, "Sign out?", "Removes your sign-in and saved copies from this phone.",
@@ -464,10 +455,15 @@ class MainActivity : Activity() {
                 savedPages.clear()
                 startup.forget()
                 getSharedPreferences("notices", MODE_PRIVATE).edit().remove("course").apply()
-                CookieManager.getInstance().removeAllCookies(null)
-                CookieManager.getInstance().flush()
                 failedUrl = null
-                web.loadUrl(HOME)
+                // The portal ends the session on its side when its page is there to do it.
+                web.evaluateJavascript("!!(window.tcioeLogOut && window.tcioeLogOut())") { pressed ->
+                    if (pressed != "true" || errorView.visibility == View.VISIBLE) {
+                        CookieManager.getInstance().removeAllCookies(null)
+                        CookieManager.getInstance().flush()
+                        web.loadUrl(HOME)
+                    }
+                }
             },
             listOf("Cancel" to {}),
         )
@@ -475,6 +471,7 @@ class MainActivity : Activity() {
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        sideMenu.refresh()
         if (requestCode != ASK_NOTIFY) return
         if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) remind()
         else say("Allow notifications for TCIOE in the phone's settings to get reminders")
@@ -528,18 +525,49 @@ class MainActivity : Activity() {
             ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
     }
 
-    /** The app's own menu. It is native, so it answers however slow the portal is. */
-    private fun quickMenu(title: String) {
-        val waiting = title != "Menu"
-        val pages = savedPages.all.map { (path, name) ->
-            name to {
-                // With nothing live to go to yet, or no connection, the kept copy is the answer.
-                if (!((waiting || !internetWorks()) && savedPages.open(path))) {
-                    web.loadUrl(FRONT + path.removePrefix("/"))
-                }
+    /** What the app's side menu shows, and what picking something in it does. */
+    // The page the menu was asked for from, which the web view can be slow to learn.
+    private var menuPath: String? = null
+    private val menuHost = object : SideMenu.Host {
+        override fun state() = JSONObject()
+            .put("dark", Look.dark(this@MainActivity))
+            .put("offline", !internetWorks())
+            .put("alerts", Alerts.on(this@MainActivity))
+            .put("reminder", Reminders.on(this@MainActivity))
+            .put("current", menuPath ?: Uri.parse(web.url.orEmpty()).path.orEmpty())
+            .apply { if (appLock.supported) put("lock", appLock.enabled) }
+
+        override fun saved(path: String) = savedPages.has(path)
+
+        override fun open(path: String) {
+            if (!path.startsWith("/")) {
+                val link = Uri.parse(path)
+                if (link.scheme == "https") openOutside(link)
+                return
+            }
+            val address = FRONT + path.removePrefix("/")
+            val offline = !internetWorks()
+            // With no live page to go from, the kept copy is the quickest answer.
+            if (errorView.visibility == View.VISIBLE || startup.showing || Uri.parse(web.url.orEmpty()).host != Uri.parse(HOME).host) {
+                if (!((offline || startup.showing) && savedPages.open(path))) web.loadUrl(address)
+                return
+            }
+            web.evaluateJavascript("!!(window.tcioeGo && window.tcioeGo(${JSONObject.quote(path)}))") { went ->
+                if (went != "true" && !(offline && savedPages.open(path))) web.loadUrl(address)
             }
         }
-        choose(this, title, null, null, pages + listOf("Notices" to { showNotices() }, "Settings" to { settings() }, "Reload" to { reload() }))
+
+        override fun switch(name: String) {
+            when (name) {
+                "alerts" -> switchAlerts()
+                "reminder" -> switchReminders()
+                "lock" -> appLock.toggle()
+            }
+        }
+
+        override fun about() = openAbout()
+
+        override fun logOut() = confirmSignOut()
     }
 
     /** Brings a hidden view back once it holds a real page again. */
@@ -560,7 +588,14 @@ class MainActivity : Activity() {
         fun online(): Boolean = internetWorks()
 
         @JavascriptInterface
-        fun menu() = runOnUiThread { quickMenu("Menu") }
+        fun menu(path: String) = runOnUiThread {
+            menuPath = path
+            sideMenu.show()
+        }
+
+        /** The portal's menu entries, for the app's own menu. */
+        @JavascriptInterface
+        fun sideMenu(json: String) = sideMenu.remember(json)
 
         @JavascriptInterface
         fun savePage(path: String) = runOnUiThread { savedPages.save(web, path) }
@@ -580,15 +615,6 @@ class MainActivity : Activity() {
         fun setCourse(code: String) = notices().edit().putString("course", code).apply()
 
         private fun notices() = getSharedPreferences("notices", MODE_PRIVATE)
-
-        @JavascriptInterface
-        fun lockSupported(): Boolean = appLock.supported
-
-        @JavascriptInterface
-        fun lockOn(): Boolean = appLock.enabled
-
-        @JavascriptInterface
-        fun toggleLock() = runOnUiThread { appLock.toggle() }
 
         @JavascriptInterface
         fun about() = runOnUiThread { openAbout() }
@@ -618,12 +644,6 @@ class MainActivity : Activity() {
             web.evaluateJavascript(Alerts.READ) { Alerts.seen(this@MainActivity, it ?: "[]") }
             offerAutostart()
         }
-
-        @JavascriptInterface
-        fun alertsOn(): Boolean = Alerts.on(this@MainActivity)
-
-        @JavascriptInterface
-        fun toggleAlerts() = runOnUiThread { switchAlerts() }
 
         @JavascriptInterface
         fun reminderOn(): Boolean = Reminders.on(this@MainActivity)
@@ -859,9 +879,11 @@ class MainActivity : Activity() {
                     reload()
                 },
                 listOf(
-                    "Saved pages" to { savedPages.choose() },
+                    "Menu" to {
+                        menuPath = null
+                        sideMenu.show()
+                    },
                     "Saved notices" to { showNotices() },
-                    "Settings" to { settings() },
                 ),
             )
         )

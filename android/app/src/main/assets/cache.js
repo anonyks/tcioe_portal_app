@@ -104,7 +104,7 @@
 
   // The portal's own services fail at times and it says so on the page. Such a page is never
   // kept, so the last good copy survives.
-  var FAILED = /could(n't| not) load|is unreachable|routine unavailable/i;
+  var FAILED = /could(n't| not) load|is unreachable|routine unavailable|request failed \(\d{3}\)/i;
   function failed(main) { return FAILED.test(main.textContent); }
   window.tcioeFailed = function () {
     var main = document.querySelector('main');

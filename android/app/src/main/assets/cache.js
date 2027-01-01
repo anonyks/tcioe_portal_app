@@ -233,7 +233,7 @@
     }, 0);
   }
 
-  var ill = false;
+  var ill = false, stale = '';
   function show() {
     var path = location.pathname;
     if (going) {
@@ -261,7 +261,7 @@
       }
     }
     // Online, yet the page says it could not load: that is the portal, and worth saying.
-    var sick = !!main && !loading && !held && failed(main) && online();
+    var sick = !!main && !shown && !held && failed(main) && online();
     if (sick !== ill) {
       ill = sick;
       if (sick) say("The college portal isn't loading this right now");
@@ -269,7 +269,11 @@
     }
     if (shown && (path !== shownPath || (!loading && main && complete(main)))) drop();
     if (line && !shown && !loading) drop();
-    if (!loading || shown || !document.body) return;
+    // A part of a page can stay a placeholder for good when its service is down. The live page
+    // must not be left under a picture for that, with its buttons dead.
+    if (stale !== path) stale = '';
+    if (shown && !held && Date.now() - since > 8000 && main && main.querySelector('h1, h2')) { stale = path; drop(); }
+    if (!loading || shown || !document.body || stale) return;
     var copy = PAGES.indexOf(path) >= 0 && stored(path);
     if (!copy) return;
     var box = main.getBoundingClientRect();

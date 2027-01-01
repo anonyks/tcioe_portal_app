@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- Offline copies are compressed, and leaving the app does less work.
+- A saved picture no longer stays over a screen you moved on to.
 - Android's raw error page never shows, and the app says when the portal itself is failing.
 - No more black screen while a slow portal reloads.
 - The offline screen and the app's menu have Settings: alert pop-ups, reminder, app lock, about and sign out.

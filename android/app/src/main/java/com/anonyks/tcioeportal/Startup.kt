@@ -4,6 +4,7 @@ import android.app.Activity
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
+import android.net.Uri
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -57,18 +58,22 @@ class Startup(private val activity: Activity, private val tapped: () -> Unit) {
 
     /** Keeps the screen as it is now, if it is a fully loaded Home with nothing open over it. */
     fun remember(web: WebView) {
+        // Only Home is kept, so nothing is drawn anywhere else.
         if (cover != null || web.width == 0 || web.height == 0) return
+        if (Uri.parse(web.url.orEmpty()).path != "/dashboard") return
         val picture = Bitmap.createBitmap(web.width, web.height, Bitmap.Config.RGB_565)
         val canvas = Canvas(picture)
         canvas.translate(-web.scrollX.toFloat(), -web.scrollY.toFloat())
         web.draw(canvas)
         web.evaluateJavascript(
             "location.pathname==='/dashboard' && !!document.querySelector('main h2') && " +
-                "!document.querySelector('main .skeleton, .tcioe-copy, .tcioe-task') && " +
+                "!document.querySelector('main .skeleton, .tcioe-copy, .tcioe-task, .tcioe-offline') && " +
+                "!(window.tcioeFailed && window.tcioeFailed()) && " +
                 "!/tcioe-(notes|editing)/.test(document.documentElement.className)"
         ) { whole ->
             if (whole == "true") {
-                file.outputStream().use { picture.compress(Bitmap.CompressFormat.JPEG, 85, it) }
+                // Compressing a full screen takes long enough to stall the switch away.
+                Thread { file.outputStream().use { picture.compress(Bitmap.CompressFormat.JPEG, 80, it) } }.start()
             }
         }
     }

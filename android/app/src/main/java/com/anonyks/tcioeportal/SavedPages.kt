@@ -11,6 +11,8 @@ import android.widget.Toast
 import java.io.File
 import java.text.DateFormat
 import java.util.Date
+import java.util.zip.GZIPInputStream
+import java.util.zip.GZIPOutputStream
 
 /**
  * Copies of the pages a student needs with no connection. They hold personal data, so they stay
@@ -27,15 +29,38 @@ class SavedPages(private val activity: Activity) {
     private val folder = File(activity.filesDir, "pages")
     private var showing: Dialog? = null
 
-    private fun file(path: String) = File(folder, path.trim('/') + ".mht")
+    private fun file(path: String) = File(folder, path.trim('/') + ".mht.gz")
+    @Volatile private var cleared = 0
+
+    init {
+        // Copies from before they were compressed.
+        folder.listFiles()?.filter { it.extension == "mht" }?.forEach { it.delete() }
+    }
 
     fun save(web: WebView, path: String) {
         if (path !in pages) return
         folder.mkdirs()
-        web.saveWebArchive(file(path).absolutePath)
+        val plain = File(activity.cacheDir, path.trim('/') + ".mht")
+        val since = cleared
+        web.saveWebArchive(plain.absolutePath, false) { written ->
+            if (written != null) Thread { pack(plain, file(path), since) }.start()
+        }
+    }
+
+    /** A page archive is mostly text, and takes a fraction of the room compressed. */
+    private fun pack(plain: File, kept: File, since: Int) {
+        runCatching {
+            val part = File(kept.path + ".part")
+            GZIPOutputStream(part.outputStream()).use { out -> plain.inputStream().use { it.copyTo(out) } }
+            part.renameTo(kept)
+        }
+        plain.delete()
+        // Signed out while this was being written.
+        if (since != cleared) kept.delete()
     }
 
     fun clear() {
+        cleared++
         folder.listFiles()?.forEach { it.delete() }
     }
 
@@ -87,7 +112,9 @@ class SavedPages(private val activity: Activity) {
         fitSystemBars(content)
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
         dialog.setContentView(content)
+        val open = File(activity.cacheDir, "saved.mht")
         dialog.setOnDismissListener {
+            open.delete()
             web.destroy()
             if (showing === dialog) showing = null
         }
@@ -97,6 +124,9 @@ class SavedPages(private val activity: Activity) {
         dialog.show()
         dialog.window?.setLayout(-1, -1)
         darkIconsIfLight(dialog, dark)
-        web.loadUrl("file://" + file(path).absolutePath)
+        runCatching {
+            GZIPInputStream(file(path).inputStream()).use { packed -> open.outputStream().use { packed.copyTo(it) } }
+        }
+        web.loadUrl("file://" + open.absolutePath)
     }
 }

@@ -105,7 +105,11 @@
   // The portal's own services fail at times and it says so on the page. Such a page is never
   // kept, so the last good copy survives.
   var FAILED = /could(n't| not) load|is unreachable|routine unavailable|request failed \(\d{3}\)/i;
-  function failed(main) { return FAILED.test(main.textContent); }
+  var verdict = null;
+  function failed(main) {
+    if (verdict === null) verdict = FAILED.test(main.textContent);
+    return verdict;
+  }
   window.tcioeFailed = function () {
     var main = document.querySelector('main');
     return !!main && failed(main);
@@ -221,9 +225,9 @@
     if (going) going = window.tcioeView = '';
   }
   function head(path) {
-    if (PAGES.indexOf(path) < 0) return;
     arrive();
-    drop();
+    if (path !== location.pathname) drop();
+    if (PAGES.indexOf(path) < 0) return;
     var main = document.querySelector('main');
     if (path === location.pathname || !main) return;
     var box = main.getBoundingClientRect();
@@ -239,6 +243,11 @@
   }
 
   var ill = false, stale = '';
+  // Back was pressed before the tapped page arrived.
+  window.addEventListener('popstate', function () {
+    verdict = null;
+    if (going && location.pathname !== going) { arrive(); drop(); }
+  });
   function show() {
     var path = location.pathname;
     if (going) {
@@ -308,7 +317,7 @@
 
   window.tcioeWatch(function (changes) {
     var main = document.querySelector('main');
-    if (main && changes.some(function (change) { return main.contains(change.target); })) changed = true;
+    if (main && changes.some(function (change) { return main.contains(change.target); })) { changed = true; verdict = null; }
     show();
     tell(main);
   });

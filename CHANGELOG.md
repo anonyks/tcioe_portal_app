@@ -8,6 +8,7 @@
 - Pages fade in without sliding. A saved copy hands over to the live page without a blink, and
   Routine opens straight at today.
 - One loading line at a time, not two.
+- The phone's bars change between light and dark together with the page.
 - The top bar of Notices matches the other pages, in the same typeface, stays put while the
   list scrolls, and a pull down refreshes the list.
 - Notices has the same header and bottom bar as the other pages, and fades in.

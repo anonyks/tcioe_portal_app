@@ -1,6 +1,7 @@
 package com.anonyks.tcioeportal
 
 import java.io.File
+import android.animation.ValueAnimator
 import android.content.pm.PackageManager
 import android.Manifest
 import android.app.Activity
@@ -446,13 +447,35 @@ class MainActivity : Activity() {
     private fun paintSystemBars(color: Int) {
         darkPage = Color.luminance(color) < 0.4f
         Look.remember(this, darkPage)
-        root.setBackgroundColor(color)
-        window.statusBarColor = color
-        window.navigationBarColor = color
+        fadeBars(color)
         if (Build.VERSION.SDK_INT >= 30) {
             val light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
                 WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
             window.insetsController?.setSystemBarsAppearance(if (darkPage) 0 else light, light)
+        }
+    }
+
+    private var barColor: Int? = null
+    private var barFade: ValueAnimator? = null
+
+    /** The same quarter second the page takes to cross-fade from one theme to the other. */
+    private fun fadeBars(color: Int) {
+        barFade?.cancel()
+        val from = barColor
+        val paint = { shade: Int ->
+            barColor = shade
+            root.setBackgroundColor(shade)
+            window.statusBarColor = shade
+            window.navigationBarColor = shade
+        }
+        if (from == null || from == color) {
+            paint(color)
+            return
+        }
+        barFade = ValueAnimator.ofArgb(from, color).apply {
+            duration = 250
+            addUpdateListener { paint(it.animatedValue as Int) }
+            start()
         }
     }
 

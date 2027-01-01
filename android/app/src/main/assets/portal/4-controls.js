@@ -43,10 +43,13 @@
     var theme = modeSwitch();
     if (!theme) return;
     if (!document.startViewTransition || still.matches) return theme.click();
-    document.startViewTransition(function () {
+    var change = document.startViewTransition(function () {
       theme.click();
       return new Promise(function (done) { setTimeout(done, 90); });
     });
+    window.tcioeFading = change.ready;
+    var over = function () { window.tcioeFading = null; };
+    change.finished.then(over, over);
   };
   function placeButtons() {
     var path = location.pathname;

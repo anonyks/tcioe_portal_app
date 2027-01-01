@@ -125,7 +125,9 @@ class MainActivity : Activity() {
     private var tapped = false
     // Tries even if Android reports no network, which it can do while one works.
     private val tryAgain = Runnable { reload() }
-    private val keepPicture = Runnable { if (onScreen && !appLock.locked) startup.remember(web) }
+    private val keepPicture = Runnable {
+        if (onScreen && !appLock.locked && errorView.visibility != View.VISIBLE) startup.remember(web)
+    }
     private lateinit var spinner: ProgressBar
     private lateinit var startup: Startup
     private var fileCallback: ValueCallback<Array<Uri>>? = null
@@ -304,7 +306,8 @@ class MainActivity : Activity() {
     override fun onPause() {
         super.onPause()
         CookieManager.getInstance().flush()
-        if (::startup.isInitialized) startup.remember(web)
+        // The screen is copied as it is, so nothing of the app may be over the page.
+        if (::startup.isInitialized && !appLock.locked && errorView.visibility != View.VISIBLE) startup.remember(web)
     }
 
     @Deprecated("Used below Android 13")

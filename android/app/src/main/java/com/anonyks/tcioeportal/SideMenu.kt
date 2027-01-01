@@ -43,31 +43,17 @@ class SideMenu(private val activity: Activity, private val host: Host) {
     // Read by the menu's page from another thread, so it is gathered on the app's own first.
     @Volatile private var snapshot = "{}"
 
-    /**
-     * The portal's menu as the page just listed it. Inside a section such as Classroom the portal
-     * swaps in that section's own menu, which is kept apart so it never replaces the main one.
-     */
+    /** The portal's main menu as the page just listed it. Only a list with Home in it counts. */
     fun remember(json: String) {
         if (json.length > 100_000) return
         val items = runCatching { JSONObject(json).getJSONArray("items") }.getOrNull() ?: return
-        val entries = (0 until items.length()).mapNotNull { items.optJSONObject(it) }.filter { it.has("path") }
-        if (entries.any { it.optString("path") == "/dashboard" && it.optString("label") == "Home" }) {
-            store.edit().putString("main", json).apply()
-        } else if (entries.firstOrNull()?.optString("label")?.startsWith("Back") == true) {
-            val first = entries.getOrNull(1)?.optString("path").orEmpty()
-            val section = "/" + first.removePrefix("/").substringBefore('/')
-            if (section.length > 1) store.edit().putString("section", json).putString("sectionAt", section).apply()
-        }
+        val hasHome = (0 until items.length()).any { items.optJSONObject(it)?.optString("path") == "/dashboard" }
+        if (hasHome) store.edit().putString("main", json).apply()
     }
-
-    private fun kept(name: String) = store.getString(name, null)?.let { runCatching { JSONObject(it) }.getOrNull() }
 
     private fun data(): String {
         val data = host.state()
-        val current = data.optString("current")
-        val section = store.getString("sectionAt", null)
-        val inside = section != null && (current == section || current.startsWith("$section/"))
-        val kept = (if (inside) kept("section") else null) ?: kept("main")
+        val kept = store.getString("main", null)?.let { runCatching { JSONObject(it) }.getOrNull() }
         val items = kept?.optJSONArray("items") ?: firstItems()
         val offline = data.optBoolean("offline")
         for (i in 0 until items.length()) {

@@ -51,7 +51,19 @@
   // reads the portal's own entries for it, from the menu the page holds, shown or not.
   var sentMenu = '';
   function learnMenu() {
-    var aside = [].slice.call(document.querySelectorAll('aside')).sort(function (a, b) {
+    var asides = [].slice.call(document.querySelectorAll('aside'));
+    // Inside Classroom the portal adds that section's own menu, which starts with a way back.
+    // The app keeps one menu everywhere, and puts the section's entries on the page as buttons.
+    var section = asides.filter(function (node) {
+      var first = node.querySelector('a[href] svg');
+      return first && /^Back/.test(first.closest('a').textContent.trim());
+    })[0];
+    sectionTabs(section && location.pathname.indexOf('/classroom') === 0 ? [].slice.call(section.querySelectorAll('a[href]'), 1)
+      .filter(function (link) { return link.querySelector('svg') && !/^Help/.test(link.textContent.trim()); })
+      .map(function (link) {
+        return { path: link.getAttribute('href'), label: link.textContent.trim(), icon: link.querySelector('svg').innerHTML };
+      }) : []);
+    var aside = asides.filter(function (node) { return node !== section; }).sort(function (a, b) {
       return b.querySelectorAll('a[href]').length - a.querySelectorAll('a[href]').length;
     })[0];
     if (!aside) return;
@@ -80,6 +92,35 @@
     sentMenu = json;
     PortalApp.sideMenu(json);
   }
+
+  var sectionBar = document.createElement('nav'), sectionDrawn = '';
+  sectionBar.className = 'tcioe-tabs';
+  function sectionTabs(pages) {
+    // They go under the page's own title, which comes after the header's.
+    var titles = pages.length ? live('main h1') : [];
+    var title = titles[titles.length - 1];
+    if (!title) { sectionBar.remove(); return; }
+    var above = title.nextElementSibling;
+    if (above === sectionBar || !above || above.tagName !== 'P') above = title;
+    var key = location.pathname + JSON.stringify(pages);
+    if (key !== sectionDrawn) {
+      sectionDrawn = key;
+      sectionBar.textContent = '';
+      pages.forEach(function (page) {
+        var link = sectionBar.appendChild(document.createElement('a'));
+        link.href = page.path;
+        link.innerHTML = icon(page.icon) + '<span></span>';
+        link.lastChild.textContent = page.label;
+        if (page.path === location.pathname) link.setAttribute('aria-current', 'page');
+      });
+    }
+    if (above.nextSibling !== sectionBar) above.parentNode.insertBefore(sectionBar, above.nextSibling);
+  }
+  // Pressed in the portal's own menu, so the page swaps without reloading.
+  document.addEventListener('click', function (event) {
+    var link = event.target.closest('.tcioe-tabs a');
+    if (link && window.tcioeGo(link.getAttribute('href'))) event.preventDefault();
+  }, true);
 
   function asideControl(match) {
     return [].filter.call(document.querySelectorAll('aside a, aside button'), match)[0];

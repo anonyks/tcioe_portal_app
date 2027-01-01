@@ -100,6 +100,10 @@
 
   // The portal swaps pages without reloading, so keep checking what belongs on screen.
   function update() {
+    // The portal rebuilds its page as it loads and can drop what was added to it: put it back.
+    [bar, scrim, sheet].forEach(function (node) {
+      if (!node.isConnected) document.documentElement.appendChild(node);
+    });
     var rail = document.getElementById('portal-activity-rail');
     if (alertsChanged) { alertsChanged = false; keepAlerts(rail); }
     if (!rail && !savedAlerts.isConnected) closeNotes();
@@ -110,7 +114,7 @@
     dot.style.display = unread ? '' : 'none';
     if (unread) dot.textContent = unread[1];
     buttons.forEach(function (button) {
-      button.classList.toggle('on', button.path === (window.tcioeView || location.pathname));
+      button.classList.toggle('on', ((window.tcioeView || location.pathname) + '/').indexOf(button.path + '/') === 0);
     });
     safely(readColor);
     place();

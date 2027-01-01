@@ -2,9 +2,10 @@
 
 ## Unreleased
 - A hidden loading placeholder on Home no longer stops Home being saved for the next start and for offline.
+- The bottom bar stays on every screen, including while the portal is still loading.
 - The bug button first says what it does and where it will take you.
 - Starting the app shows Home's picture at once, the picture leaves within seconds, and tapping it no longer opens the menu.
-- In the side menu the app's rows stay at the bottom, Classroom has its + mark, and Classroom's own entries show while you are in Classroom.
+- In the side menu the app's rows stay at the bottom, Classroom has its + mark. The menu is the same everywhere, and Classroom's own entries are buttons on its page.
 - If the portal's page crashes with "Application error", the app loads it again by itself.
 - The offline screen no longer shows an error code, and Home is saved for offline even when one of its parts is down.
 - The app draws the side menu itself, so the same menu opens at once whether the portal is quick, slow or unreachable. It replaces the stand-in menu and the Settings card.

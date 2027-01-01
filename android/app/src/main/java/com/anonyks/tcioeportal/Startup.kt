@@ -3,8 +3,11 @@ package com.anonyks.tcioeportal
 import android.app.Activity
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.graphics.Canvas
+import android.graphics.Rect
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import android.view.PixelCopy
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -28,11 +31,11 @@ class Startup(private val activity: Activity, private val tapped: (String) -> Un
         val TABS = listOf("/dashboard", "/routine", "/classroom", "notices")
     }
 
-    private val file = File(activity.filesDir, "home-2.jpg")
+    private val file = File(activity.filesDir, "home-3.jpg")
 
     init {
-        // An earlier picture could have a notice drawn into it.
-        File(activity.filesDir, "home.jpg").delete()
+        // Earlier pictures could have a notice drawn into them, or lack the bottom bar.
+        listOf("home.jpg", "home-2.jpg").forEach { File(activity.filesDir, it).delete() }
     }
     private var cover: View? = null
     private var arrived = false
@@ -97,10 +100,19 @@ class Startup(private val activity: Activity, private val tapped: (String) -> Un
         // Only Home is kept, so nothing is drawn anywhere else.
         if (cover != null || web.width == 0 || web.height == 0) return
         if (Uri.parse(web.url.orEmpty()).path != "/dashboard") return
-        val picture = Bitmap.createBitmap(web.width, web.height, Bitmap.Config.RGB_565)
-        val canvas = Canvas(picture)
-        canvas.translate(-web.scrollX.toFloat(), -web.scrollY.toFloat())
-        web.draw(canvas)
+        // Copied from the screen itself: drawing the web view again can leave out the bottom bar.
+        val at = IntArray(2)
+        web.getLocationInWindow(at)
+        val area = Rect(at[0], at[1], at[0] + web.width, at[1] + web.height)
+        val picture = Bitmap.createBitmap(web.width, web.height, Bitmap.Config.ARGB_8888)
+        runCatching {
+            PixelCopy.request(activity.window, area, picture, { result ->
+                if (result == PixelCopy.SUCCESS) keepIfWhole(web, picture)
+            }, Handler(Looper.getMainLooper()))
+        }
+    }
+
+    private fun keepIfWhole(web: WebView, picture: Bitmap) {
         web.evaluateJavascript(
             "location.pathname==='/dashboard' && !!document.querySelector('main h2') && " +
                 // Only placeholders that can be seen: the portal keeps hidden ones on Home for good.

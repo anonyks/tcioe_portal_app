@@ -102,7 +102,7 @@
     data.items.forEach(function (item) {
       if (item.head) { list.appendChild(document.createElement('h2')).textContent = item.head; return; }
       var button = row(item.icon || ICONS.page, item.label, function () { leave(function () { Menu.open(item.path); }); });
-      if (item.path === data.current) button.className = 'on';
+      if (item.path === data.current || data.current.indexOf(item.path + '/') === 0) button.className = 'on';
       if (item.off) button.className = 'off';
       // The portal's "+" mark: this page has a menu of its own.
       if (item.more) button.appendChild(icon(ICONS.more)).setAttribute('class', 'more');

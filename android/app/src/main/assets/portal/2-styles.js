@@ -1,5 +1,9 @@
   var style = document.createElement('style');
   style.textContent = [
+    '.tcioe-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 2px}',
+    '.tcioe-tabs a{display:flex;align-items:center;gap:7px;padding:8px 13px;border:1px solid rgba(128,128,128,.35);border-radius:999px;font-size:13px;line-height:1;text-decoration:none;color:inherit}',
+    '.tcioe-tabs a[aria-current]{background:rgba(128,128,128,.2);font-weight:600}',
+    '.tcioe-tabs svg{width:15px;height:15px}',
     '.tcioe-bar{position:fixed;left:0;right:0;bottom:0;height:62px;z-index:32;display:none;border-top:1px solid rgba(128,128,128,.25)}',
     '.tcioe-bar button{flex:1;position:relative;border:0;background:none;color:#4b5563;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:600 11px sans-serif}',
     '.tcioe-bar button.on{color:#14161a}',

@@ -472,6 +472,14 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun openNotices() = runOnUiThread { showNotices() }
 
+        /** Whether internet works right now, not merely that Wi-Fi is joined. */
+        @JavascriptInterface
+        fun online(): Boolean {
+            val manager = getSystemService(ConnectivityManager::class.java)
+            return manager.getNetworkCapabilities(manager.activeNetwork)
+                ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
+        }
+
         @JavascriptInterface
         fun savePage(path: String) = runOnUiThread { savedPages.save(web, path) }
 
@@ -660,6 +668,7 @@ class MainActivity : Activity() {
             view.evaluateJavascript("location.protocol") {
                 if (it == "\"https:\"") {
                     retried = false
+                    if (errorView.visibility == View.VISIBLE) savedPages.close()
                     errorView.visibility = View.GONE
                     waits = 0
                     tapped = false
@@ -770,6 +779,11 @@ class MainActivity : Activity() {
             )
         )
         startup.hide()
+        // Better than a bare error: the kept copy of that page, which is marked as offline.
+        if (errorView.visibility != View.VISIBLE && onScreen && !appLock.locked) {
+            val path = failedUrl?.let { Uri.parse(it).path }
+            if (path == null || !savedPages.open(path)) savedPages.open("/dashboard")
+        }
         errorView.visibility = View.VISIBLE
         // The screen looks the same after a failed tap, so say that it did try.
         if (tapped) Toast.makeText(this, "Still can't connect", Toast.LENGTH_SHORT).show()

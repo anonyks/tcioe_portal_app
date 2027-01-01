@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Offline, the page you are on stays, saved tabs still open, and a small notice says you're offline.
 - The offline screen now reloads by itself once the internet works again, even if Wi-Fi never disconnected.
 - Tapping an alert pop-up opens the alerts list, and the side menu has a switch for pop-ups.
 - Xiaomi phones are asked once to allow Autostart, and you are told if the portal changes and alerts can no longer be read.

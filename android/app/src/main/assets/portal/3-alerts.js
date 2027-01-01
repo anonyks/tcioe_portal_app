@@ -110,6 +110,6 @@
   function go(path) {
     closeNotes();
     var link = document.querySelector('aside a[href="' + path + '"]');
-    if (link) link.click(); else location.href = path;
+    if (link) link.click(); else if (!PortalApp.online || PortalApp.online()) location.href = path;
   }
 

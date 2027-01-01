@@ -110,7 +110,7 @@
     dot.style.display = unread ? '' : 'none';
     if (unread) dot.textContent = unread[1];
     buttons.forEach(function (button) {
-      button.classList.toggle('on', button.path === location.pathname);
+      button.classList.toggle('on', button.path === (window.tcioeView || location.pathname));
     });
     safely(readColor);
     place();

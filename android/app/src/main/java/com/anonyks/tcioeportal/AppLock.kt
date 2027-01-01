@@ -26,6 +26,8 @@ class AppLock(private val activity: Activity) {
     private var leftAt: Long? = null
     private var asking = false
 
+    val locked get() = screen != null
+
     val enabled get() = prefs.getBoolean("enabled", false)
 
     val supported: Boolean

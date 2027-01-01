@@ -16,7 +16,10 @@
     'html.tcioe-dark .tcioe-line{color:#f3f4f6}',
     '.tcioe-line::after{content:"";position:absolute;top:0;bottom:0;left:0;width:30%;background:linear-gradient(90deg,transparent,currentColor,transparent);animation:tcioe-slide 1.1s ease-in-out infinite}',
     '@keyframes tcioe-slide{from{transform:translateX(-100%)}to{transform:translateX(334%)}}',
-    '@media (scripting: none){.tcioe-copy,.tcioe-line{display:none!important}}'
+    // Says so without covering anything that can be pressed.
+    '.tcioe-offline{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);z-index:40;pointer-events:none;white-space:nowrap;padding:6px 14px;border:1px solid rgba(128,128,128,.4);border-radius:999px;font:600 12px sans-serif;background:#fff;color:#14161a}',
+    'html.tcioe-dark .tcioe-offline{background:#111;color:#f3f4f6}',
+    '@media (scripting: none){.tcioe-copy,.tcioe-line,.tcioe-offline{display:none!important}}'
   ].join('');
   document.documentElement.appendChild(style);
 
@@ -65,7 +68,9 @@
     var router = window.next && window.next.router;
     var main = document.querySelector('main');
     var path = location.pathname;
-    if (!navigator.onLine || !router || !router.refresh || !main || path === '/' || path.indexOf('/login') === 0) return false;
+    // Offline, a reload would only swap the page for an error: keep what is on screen.
+    if (!online()) { window.tcioeNet(false); return true; }
+    if (!router || !router.refresh || !main || path === '/' || path.indexOf('/login') === 0) return false;
     var bar = hairline(main.getBoundingClientRect());
     var watch = new PerformanceObserver(function (list) {
       var arrived = list.getEntries().some(function (entry) {
@@ -93,21 +98,13 @@
     requestAnimationFrame(function () { requestAnimationFrame(function () { PortalApp.painted(); }); });
   }
 
-  function show() {
-    var path = location.pathname;
-    var main = document.querySelector('main');
-    var loading = !!main && !!main.querySelector('.skeleton');
-    if (shown && (path !== shownPath || (!loading && main && complete(main)))) drop();
-    if (!loading || shown || !document.body) return;
-    var copy = PAGES.indexOf(path) >= 0 && stored(path);
-    if (!copy) return;
-    var box = main.getBoundingClientRect();
+  // Draws a kept page over the live one.
+  function cover(copy, path, box, top) {
     var bar = document.querySelector('.tcioe-bar');
     var bottom = innerHeight - (bar ? bar.offsetHeight : 0);
     shown = document.createElement('div');
     shown.className = 'tcioe-copy';
     shownPath = path;
-    var top = Math.max(box.top, 0);
     shown.style.cssText = 'top:' + top + 'px;left:' + box.left + 'px;width:' + box.width + 'px;height:' + (bottom - top) + 'px';
     var page = shown.appendChild(document.createElement('main'));
     page.className = copy.cls;
@@ -119,6 +116,72 @@
     }, true);
     document.body.appendChild(shown);
     if (window.tcioeEnter) window.tcioeEnter(page);
+  }
+
+  // Offline: the page on screen stays, and other tabs show their kept copy over it.
+  function online() { return !window.PortalApp || !PortalApp.online || PortalApp.online(); }
+  var note = null, held = '', under = '';
+  function release() {
+    if (!held) return;
+    held = window.tcioeView = '';
+    drop();
+  }
+  function say(text) {
+    if (!document.body) return;
+    if (!note) {
+      note = document.createElement('div');
+      note.className = 'tcioe-offline';
+      note.setAttribute('role', 'status');
+    }
+    note.textContent = text;
+    if (!note.isConnected) document.body.appendChild(note);
+  }
+  window.tcioeNet = function (works) {
+    if (!works) { say("You're offline"); return; }
+    if (note) note.remove();
+    var path = held;
+    if (!path) return;
+    release();
+    var link = document.querySelector('aside a[href="' + path + '"]');
+    if (link && path !== location.pathname) link.click();
+  };
+  // Opening another page offline would end in an error screen, so it is caught here.
+  window.addEventListener('click', function (event) {
+    var link = event.target.closest && event.target.closest('a[href]');
+    if (!link || link.origin !== location.origin || online()) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    var menu = document.querySelector('[aria-label="Close navigation"]');
+    if (menu && menu.getBoundingClientRect().x >= 0) menu.click();
+    var path = link.pathname, main = document.querySelector('main');
+    if (path === location.pathname) { release(); window.tcioeNet(false); return; }
+    var copy = PAGES.indexOf(path) >= 0 && stored(path);
+    if (!copy || !main) { say("You're offline - that page isn't saved"); return; }
+    var header = document.querySelector('[aria-label="Open navigation"]');
+    header = header && header.closest('.sticky');
+    var box = main.getBoundingClientRect();
+    release();
+    drop();
+    cover(copy, path, box, Math.max(box.top, header ? header.getBoundingClientRect().bottom : 0));
+    held = window.tcioeView = path;
+    under = location.pathname;
+    say("You're offline - saved copy");
+  }, true);
+
+  function show() {
+    var path = location.pathname;
+    if (held) {
+      if (path === under) return;
+      release();
+    }
+    var main = document.querySelector('main');
+    var loading = !!main && !!main.querySelector('.skeleton');
+    if (shown && (path !== shownPath || (!loading && main && complete(main)))) drop();
+    if (!loading || shown || !document.body) return;
+    var copy = PAGES.indexOf(path) >= 0 && stored(path);
+    if (!copy) return;
+    var box = main.getBoundingClientRect();
+    cover(copy, path, box, Math.max(box.top, 0));
     line = hairline(box);
     since = Date.now();
   }
@@ -146,6 +209,14 @@
     show();
     tell(main);
   });
-  window.tcioeTick(function () { show(); keep(); });
+  // The notice follows the connection, and keeps a "not saved" message until the next change.
+  var was = true;
+  function watchNet() {
+    var works = online();
+    if (works !== was || (!works && !note)) window.tcioeNet(works);
+    else if (!works && !note.isConnected && document.body) document.body.appendChild(note);
+    was = works;
+  }
+  window.tcioeTick(function () { watchNet(); show(); keep(); });
   show();
 })();

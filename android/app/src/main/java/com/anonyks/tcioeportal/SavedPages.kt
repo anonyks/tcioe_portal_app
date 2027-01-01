@@ -25,6 +25,7 @@ class SavedPages(private val activity: Activity) {
         "/marks" to "Marks",
     )
     private val folder = File(activity.filesDir, "pages")
+    private var showing: Dialog? = null
 
     private fun file(path: String) = File(folder, path.trim('/') + ".mht")
 
@@ -36,6 +37,18 @@ class SavedPages(private val activity: Activity) {
 
     fun clear() {
         folder.listFiles()?.forEach { it.delete() }
+    }
+
+    /** Shows the copy of this page, if one was kept. */
+    fun open(path: String): Boolean {
+        val name = pages[path] ?: return false
+        if (!file(path).exists()) return false
+        show(path, name)
+        return true
+    }
+
+    fun close() {
+        showing?.dismiss()
     }
 
     fun choose() {
@@ -72,7 +85,12 @@ class SavedPages(private val activity: Activity) {
         fitSystemBars(content)
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
         dialog.setContentView(content)
-        dialog.setOnDismissListener { web.destroy() }
+        dialog.setOnDismissListener {
+            web.destroy()
+            if (showing === dialog) showing = null
+        }
+        showing?.dismiss()
+        showing = dialog
         dialog.window?.setWindowAnimations(R.style.Sheet)
         dialog.show()
         dialog.window?.setLayout(-1, -1)

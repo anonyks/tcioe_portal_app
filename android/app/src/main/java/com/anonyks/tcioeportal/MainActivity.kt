@@ -114,9 +114,11 @@ class MainActivity : Activity() {
     private var internet = false
     private var onScreen = false
     private var waits = 0
-    private val tryAgain = Runnable {
-        if (getSystemService(ConnectivityManager::class.java).activeNetwork != null) reload() else waitToRetry()
-    }
+    private var failedUrl: String? = null
+    private var failure = ""
+    private var tapped = false
+    // Tries even if Android reports no network, which it can do while one works.
+    private val tryAgain = Runnable { reload() }
     private lateinit var spinner: ProgressBar
     private lateinit var startup: Startup
     private var fileCallback: ValueCallback<Array<Uri>>? = null
@@ -444,7 +446,13 @@ class MainActivity : Activity() {
 
     private fun reload() {
         spinner.visibility = View.VISIBLE
-        if (web.url == null) web.loadUrl(HOME) else web.reload()
+        // After a failure, open that address afresh: reload() can repeat the wrong history entry.
+        val failed = failedUrl
+        when {
+            failed != null -> web.loadUrl(failed)
+            web.url == null -> web.loadUrl(HOME)
+            else -> web.reload()
+        }
     }
 
     /** While the error screen is up, keeps trying: after 3, 6, 12, 24, then every 30 seconds. */
@@ -654,6 +662,8 @@ class MainActivity : Activity() {
                     retried = false
                     errorView.visibility = View.GONE
                     waits = 0
+                    tapped = false
+                    failedUrl = null
                     root.removeCallbacks(tryAgain)
                 }
             }
@@ -661,6 +671,8 @@ class MainActivity : Activity() {
 
         override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
             if (view !== web || !request.isForMainFrame) return
+            failedUrl = request.url.toString()
+            failure = error.description.toString()
             refresh.isRefreshing = false
             spinner.visibility = View.GONE
             hideSplash()
@@ -744,9 +756,12 @@ class MainActivity : Activity() {
             statusScreen(
                 this, look, R.drawable.ic_offline,
                 if (online) "Couldn't reach the portal" else "You're offline",
-                if (online) "The college server did not answer. It usually works on a second try."
-                else "The page will load by itself when the connection is back.",
-                "Try again" to { reload() },
+                (if (online) "The college server did not answer. It usually works on a second try."
+                else "The page will load by itself when the connection is back.") + "\n\n" + failure,
+                "Try again" to {
+                    tapped = true
+                    reload()
+                },
                 listOf(
                     "Saved pages" to { savedPages.choose() },
                     "Saved notices" to { showNotices() },
@@ -756,6 +771,9 @@ class MainActivity : Activity() {
         )
         startup.hide()
         errorView.visibility = View.VISIBLE
+        // The screen looks the same after a failed tap, so say that it did try.
+        if (tapped) Toast.makeText(this, "Still can't connect", Toast.LENGTH_SHORT).show()
+        tapped = false
         waitToRetry()
     }
 

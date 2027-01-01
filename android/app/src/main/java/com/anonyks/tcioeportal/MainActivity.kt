@@ -119,7 +119,6 @@ class MainActivity : Activity() {
     private var waits = 0
     private var failedUrl: String? = null
     private var serverError = false
-    private var failure = ""
     private var tapped = false
     // Tries even if Android reports no network, which it can do while one works.
     private val tryAgain = Runnable { reload() }
@@ -771,7 +770,6 @@ class MainActivity : Activity() {
             serverError = true
             view.alpha = 0f
             failedUrl = request.url.toString()
-            failure = "Server error ${response.statusCode}"
             refresh.isRefreshing = false
             spinner.visibility = View.GONE
             hideSplash()
@@ -788,7 +786,6 @@ class MainActivity : Activity() {
                 return
             }
             failedUrl = request.url.toString()
-            failure = error.description.toString()
             refresh.isRefreshing = false
             hideSplash()
             // One quiet second try first: most failures are a single dropped request.
@@ -873,7 +870,7 @@ class MainActivity : Activity() {
                 this, look, R.drawable.ic_offline,
                 if (online) "Couldn't reach the portal" else "You're offline",
                 (if (online) "The college server did not answer. It usually works on a second try."
-                else "The page will load by itself when the connection is back.") + "\n\n" + failure,
+                else "The page will load by itself when the connection is back."),
                 "Try again" to {
                     tapped = true
                     reload()

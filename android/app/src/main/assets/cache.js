@@ -307,7 +307,7 @@
     if (changed) { changed = false; steady = 0; return; }
     if (steady++) return;
     var main = document.querySelector('main');
-    if (PAGES.indexOf(path) < 0 || !main || main.querySelector('.skeleton') || main.innerText.length < 100 || failed(main)) return;
+    if (PAGES.indexOf(path) < 0 || !main || main.querySelector('.skeleton') || main.innerText.length < 100 || (path !== '/dashboard' && failed(main))) return;
     try {
       localStorage.setItem(KEY + path, JSON.stringify({ at: Date.now(), cls: main.className, html: main.innerHTML }));
     } catch (e) {

@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- The offline screen no longer shows an error code, and Home is saved for offline even when one of its parts is down.
 - The app draws the side menu itself, so the same menu opens at once whether the portal is quick, slow or unreachable. It replaces the stand-in menu and the Settings card.
 - Offline copies are compressed, and leaving the app does less work.
 - A saved picture no longer stays over a screen you moved on to.

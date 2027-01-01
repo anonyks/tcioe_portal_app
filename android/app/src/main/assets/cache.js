@@ -99,7 +99,11 @@
   }
 
   // Draws a kept page over the live one.
-  function cover(copy, path, box, top) {
+  function cover(copy, path, box) {
+    // The live header stays uncovered, so its menu and buttons go on answering.
+    var menu = document.querySelector('[aria-label="Open navigation"]');
+    var header = menu && menu.closest('.sticky');
+    var top = Math.max(box.top, header ? header.getBoundingClientRect().bottom : 0, 0);
     var bar = document.querySelector('.tcioe-bar');
     var bottom = innerHeight - (bar ? bar.offsetHeight : 0);
     shown = document.createElement('div');
@@ -109,6 +113,8 @@
     var page = shown.appendChild(document.createElement('main'));
     page.className = copy.cls;
     page.innerHTML = copy.html;
+    var twin = header && page.querySelector(':scope > .sticky');
+    if (twin) twin.remove();
     // It is a picture of the page: it scrolls, but nothing on it acts.
     shown.addEventListener('click', function (event) {
       event.preventDefault();
@@ -147,8 +153,18 @@
   };
   // Opening another page offline would end in an error screen, so it is caught here.
   window.addEventListener('click', function (event) {
-    var link = event.target.closest && event.target.closest('a[href]');
-    if (!link || link.origin !== location.origin || online()) return;
+    if (!event.target.closest) return;
+    // The portal's menu does nothing until its own scripts have arrived: offer the app's.
+    if (event.target.closest('[aria-label="Open navigation"]')) {
+      setTimeout(function () {
+        var close = document.querySelector('[aria-label="Close navigation"]');
+        if (!(close && close.getBoundingClientRect().x >= 0) && window.PortalApp && PortalApp.menu) PortalApp.menu();
+      }, 600);
+      return;
+    }
+    var link = event.target.closest('a[href]');
+    if (!link || link.origin !== location.origin) return;
+    if (online()) { head(link.pathname); return; }
     event.preventDefault();
     event.stopImmediatePropagation();
     var menu = document.querySelector('[aria-label="Close navigation"]');
@@ -157,19 +173,45 @@
     if (path === location.pathname) { release(); window.tcioeNet(false); return; }
     var copy = PAGES.indexOf(path) >= 0 && stored(path);
     if (!copy || !main) { say("You're offline - that page isn't saved"); return; }
-    var header = document.querySelector('[aria-label="Open navigation"]');
-    header = header && header.closest('.sticky');
     var box = main.getBoundingClientRect();
     release();
     drop();
-    cover(copy, path, box, Math.max(box.top, header ? header.getBoundingClientRect().bottom : 0));
+    cover(copy, path, box);
     held = window.tcioeView = path;
     under = location.pathname;
     say("You're offline - saved copy");
   }, true);
 
+  // Online but slow: answer the tap at once, with the kept copy, while the page is fetched.
+  var going = '';
+  function arrive() {
+    if (going) going = window.tcioeView = '';
+  }
+  function head(path) {
+    if (PAGES.indexOf(path) < 0) return;
+    arrive();
+    drop();
+    var main = document.querySelector('main');
+    if (path === location.pathname || !main) return;
+    var box = main.getBoundingClientRect();
+    var copy = stored(path);
+    if (copy) cover(copy, path, box);
+    shownPath = going = window.tcioeView = path;
+    line = hairline(box);
+    since = Date.now();
+    setTimeout(function () {
+      var menu = document.querySelector('[aria-label="Close navigation"]');
+      if (menu && menu.getBoundingClientRect().x >= 0) menu.click();
+    }, 0);
+  }
+
   function show() {
     var path = location.pathname;
+    if (going) {
+      if (path !== going && Date.now() - since < 30000) return;
+      if (path !== going) drop();
+      arrive();
+    }
     if (held) {
       if (path === under) return;
       release();
@@ -177,11 +219,12 @@
     var main = document.querySelector('main');
     var loading = !!main && !!main.querySelector('.skeleton');
     if (shown && (path !== shownPath || (!loading && main && complete(main)))) drop();
+    if (line && !shown && !loading) drop();
     if (!loading || shown || !document.body) return;
     var copy = PAGES.indexOf(path) >= 0 && stored(path);
     if (!copy) return;
     var box = main.getBoundingClientRect();
-    cover(copy, path, box, Math.max(box.top, 0));
+    cover(copy, path, box);
     line = hairline(box);
     since = Date.now();
   }

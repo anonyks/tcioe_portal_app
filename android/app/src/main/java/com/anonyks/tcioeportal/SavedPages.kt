@@ -39,6 +39,8 @@ class SavedPages(private val activity: Activity) {
         folder.listFiles()?.forEach { it.delete() }
     }
 
+    val all get() = pages.toList()
+
     /** Shows the copy of this page, if one was kept. */
     fun open(path: String): Boolean {
         val name = pages[path] ?: return false
@@ -73,7 +75,7 @@ class SavedPages(private val activity: Activity) {
             .format(Date(file(path).lastModified()))
         val dark = Look.dark(activity)
         val note = TextView(activity)
-        note.text = "Offline copy, saved $time"
+        note.text = "Saved copy from $time"
         note.setTextColor(Color.GRAY)
         note.setPadding(36, 0, 36, 12)
         val content = LinearLayout(activity)

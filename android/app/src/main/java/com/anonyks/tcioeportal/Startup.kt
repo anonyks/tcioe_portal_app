@@ -17,7 +17,7 @@ import java.io.File
  * The portal can take many seconds to send its first byte. A picture of Home as it was left
  * stands in until the page is drawn. It stays in the app's private storage.
  */
-class Startup(private val activity: Activity) {
+class Startup(private val activity: Activity, private val tapped: () -> Unit) {
 
     private val file = File(activity.filesDir, "home.jpg")
     private var cover: View? = null
@@ -27,8 +27,8 @@ class Startup(private val activity: Activity) {
         val picture = BitmapFactory.decodeFile(file.path) ?: return
         val frame = FrameLayout(activity)
         frame.setBackgroundColor(activity.getColor(R.color.background))
-        // Touches stop here: nothing in a picture can act.
-        frame.isClickable = true
+        // Nothing in a picture can act, so a tap on it brings up the app's own menu.
+        frame.setOnClickListener { tapped() }
         val image = ImageView(activity)
         image.scaleType = ImageView.ScaleType.FIT_START
         image.setImageBitmap(picture)

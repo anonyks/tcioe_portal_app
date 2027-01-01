@@ -176,7 +176,7 @@ class MainActivity : Activity() {
         root.addView(refresh)
         root.addView(errorView)
         root.addView(spinner, FrameLayout.LayoutParams(-2, -2, Gravity.CENTER))
-        startup = Startup(this)
+        startup = Startup(this) { quickMenu("Still loading") }
         if (savedInstanceState == null) startup.show(root)
         if (savedInstanceState == null) showSplash(root)
         keepClearOfSystemBars(root)
@@ -463,6 +463,27 @@ class MainActivity : Activity() {
         if (waits < 4) waits++
     }
 
+    /** Whether internet works right now, not merely that Wi-Fi is joined. */
+    private fun internetWorks(): Boolean {
+        val manager = getSystemService(ConnectivityManager::class.java)
+        return manager.getNetworkCapabilities(manager.activeNetwork)
+            ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
+    }
+
+    /** The app's own menu. It is native, so it answers however slow the portal is. */
+    private fun quickMenu(title: String) {
+        val waiting = title != "Menu"
+        val pages = savedPages.all.map { (path, name) ->
+            name to {
+                // With nothing live to go to yet, or no connection, the kept copy is the answer.
+                if (!((waiting || !internetWorks()) && savedPages.open(path))) {
+                    web.loadUrl(FRONT + path.removePrefix("/"))
+                }
+            }
+        }
+        choose(this, title, null, null, pages + listOf("Notices" to { showNotices() }, "Reload" to { reload() }))
+    }
+
     private inner class ScrollReport {
         @JavascriptInterface
         fun touched(atTop: Boolean) {
@@ -472,13 +493,11 @@ class MainActivity : Activity() {
         @JavascriptInterface
         fun openNotices() = runOnUiThread { showNotices() }
 
-        /** Whether internet works right now, not merely that Wi-Fi is joined. */
         @JavascriptInterface
-        fun online(): Boolean {
-            val manager = getSystemService(ConnectivityManager::class.java)
-            return manager.getNetworkCapabilities(manager.activeNetwork)
-                ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED) == true
-        }
+        fun online(): Boolean = internetWorks()
+
+        @JavascriptInterface
+        fun menu() = runOnUiThread { quickMenu("Menu") }
 
         @JavascriptInterface
         fun savePage(path: String) = runOnUiThread { savedPages.save(web, path) }

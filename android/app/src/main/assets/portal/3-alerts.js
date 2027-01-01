@@ -75,7 +75,7 @@
     if (location.pathname !== shownPath) { shownPath = location.pathname; shownFor = 0; savedPath = ''; }
     var busy = document.querySelector('.skeleton, .animate-pulse, .tcioe-copy') || document.documentElement.classList.contains('tcioe-notes');
     shownFor = busy ? 0 : shownFor + 1;
-    if (shownFor === 3 && savedPath !== shownPath && !(Date.now() - savedAt[shownPath] < 600000)) {
+    if (shownFor === 2 && savedPath !== shownPath && !(Date.now() - savedAt[shownPath] < 600000)) {
       savedPath = shownPath;
       savedAt[shownPath] = Date.now();
       PortalApp.savePage(shownPath);
@@ -100,6 +100,12 @@
     rail.style.background = pageColor;
     document.documentElement.classList.add('tcioe-notes');
   }
+  // For the app, when a pop-up is tapped.
+  window.tcioeAlerts = function () {
+    if (!document.querySelector('[aria-label="Open navigation"]')) return false;
+    openNotes();
+    return document.documentElement.classList.contains('tcioe-notes');
+  };
   // The side menu's own link changes page without reloading the whole portal.
   function go(path) {
     closeNotes();

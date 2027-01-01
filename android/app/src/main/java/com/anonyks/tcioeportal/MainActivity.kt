@@ -15,6 +15,7 @@ import android.graphics.Bitmap
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.Uri
+import android.provider.Settings
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
@@ -183,6 +184,7 @@ class MainActivity : Activity() {
         Reminders.schedule(this)
         Todos.schedule(this)
         Alerts.schedule(this)
+        if (savedInstanceState == null && intent.getBooleanExtra(Alerts.OPEN, false)) showAlerts()
         if (savedInstanceState == null || web.restoreState(savedInstanceState) == null) {
             web.loadUrl(HOME)
         }
@@ -203,6 +205,43 @@ class MainActivity : Activity() {
         if (::downloads.isInitialized) downloads.close()
         network?.let { getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(it) }
         super.onDestroy()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.getBooleanExtra(Alerts.OPEN, false)) showAlerts()
+    }
+
+    /** Opens the alert list as soon as there is a signed-in page to put it on. */
+    private fun showAlerts(tries: Int = 40) {
+        web.evaluateJavascript("!!(window.tcioeAlerts && window.tcioeAlerts())") { opened ->
+            if (opened != "true" && tries > 0) web.postDelayed({ showAlerts(tries - 1) }, 1_000)
+        }
+    }
+
+    /** Xiaomi's system stops background checks for apps not allowed to start by themselves. */
+    private fun offerAutostart() {
+        val store = getSharedPreferences("alerts", MODE_PRIVATE)
+        val xiaomi = listOf("xiaomi", "redmi", "poco").any { Build.MANUFACTURER.equals(it, ignoreCase = true) }
+        if (!xiaomi || !Alerts.on(this) || store.getBoolean("autostart", false)) return
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) return
+        store.edit().putBoolean("autostart", true).apply()
+        choose(
+            this, "Keep alerts coming",
+            "This phone may stop checking for alerts once the app is closed. Turn on Autostart for TCIOE to prevent that.",
+            "Open setting" to {
+                val page = Intent().setClassName(
+                    "com.miui.securitycenter", "com.miui.permcenter.autostart.AutoStartManagementActivity"
+                )
+                runCatching { startActivity(page) }.onFailure {
+                    startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+                }
+                Unit
+            },
+            listOf("Not now" to {}),
+        )
     }
 
     override fun onStart() {
@@ -454,6 +493,22 @@ class MainActivity : Activity() {
                 requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), ASK_ALERTS)
             }
             web.evaluateJavascript(Alerts.READ) { Alerts.seen(this@MainActivity, it ?: "[]") }
+            offerAutostart()
+        }
+
+        @JavascriptInterface
+        fun alertsOn(): Boolean = Alerts.on(this@MainActivity)
+
+        @JavascriptInterface
+        fun toggleAlerts() = runOnUiThread {
+            val on = !Alerts.on(this@MainActivity)
+            Alerts.set(this@MainActivity, on)
+            if (on && Build.VERSION.SDK_INT >= 33 &&
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            ) {
+                requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), ASK_ALERTS)
+            }
+            say(if (on) "New portal alerts will pop up" else "Alert pop-ups are off")
         }
 
         @JavascriptInterface

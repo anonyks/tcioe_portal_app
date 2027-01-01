@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- Tapping an alert pop-up opens the alerts list, and the side menu has a switch for pop-ups.
+- Xiaomi phones are asked once to allow Autostart, and you are told if the portal changes and alerts can no longer be read.
+- Classroom is in the offline saved pages.
 - New portal alerts show as phone notifications, checked every half hour, not at night or on a low battery.
 - Less work while you use the app: one shared watcher, and pages are saved only after they change.
 - Classroom has a saved copy too, and the bottom bar's pages are fetched sooner.

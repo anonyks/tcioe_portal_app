@@ -38,7 +38,7 @@ The portal gets a bottom bar for Home, Routine, Classroom and Notices, with aler
 
 The portal can be slow, so the app keeps a copy of Home, Routine, Classroom, Results, Marks and your alerts, and shows it while the live page loads. Public notices can be searched, filtered by department and type, and read without a connection.
 
-New portal alerts pop up as phone notifications. The app checks about every half hour in the background, except at night or on a low battery, so they can arrive late.
+New portal alerts pop up as phone notifications, and tapping one opens the list. You can switch this off in the side menu. The app checks about every half hour in the background, except at night or on a low battery, so they can arrive late.
 
 It can remind you 10 minutes before each class, using your own routine. The to-do list has due dates, reminders, repeats, priorities and steps, and stays on your phone. You can also lock the app with your fingerprint or screen lock. Links to Mail, Drive and Calendar open in those apps.
 

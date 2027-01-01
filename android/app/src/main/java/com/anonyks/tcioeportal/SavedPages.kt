@@ -20,6 +20,7 @@ class SavedPages(private val activity: Activity) {
     private val pages = linkedMapOf(
         "/dashboard" to "Home",
         "/routine" to "Routine",
+        "/classroom" to "Classroom",
         "/results" to "Results",
         "/marks" to "Marks",
     )

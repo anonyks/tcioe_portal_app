@@ -1,4 +1,4 @@
-// One watcher and one timer, shared by every script the app adds. Changes are handled together,
+// One watcher and one slow timer, shared by every script the app adds. Changes are handled together,
 // at most once a frame and before it is drawn; what the app itself changes meanwhile is not
 // reported back to it.
 (function () {
@@ -24,7 +24,7 @@
   observer.observe(document, { subtree: true, childList: true, characterData: true });
   window.tcioeWatch = function (step) { watching.push(step); };
   window.tcioeTick = function (step) { ticking.push(step); };
-  setInterval(function () { if (!document.hidden) run(ticking); }, 1000);
+  setInterval(function () { if (!document.hidden) run(ticking); }, 3000);
 })();
 
 // Runs before the portal's own scripts. The portal sets its theme on an inner element, so the

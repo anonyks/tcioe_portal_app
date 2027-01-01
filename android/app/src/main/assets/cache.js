@@ -123,14 +123,14 @@
     since = Date.now();
   }
 
-  // A page is read only once it has been quiet for two ticks after changing, not every second.
+  // A page is read once, after it has been quiet for a tick since it last changed.
   var changed = true, steady = 0, seen = '';
   function keep() {
     var path = location.pathname;
     if (path === '/' || path.indexOf('/login') === 0) { forget(); return; }
     if (path !== seen) { seen = path; changed = true; }
     if (changed) { changed = false; steady = 0; return; }
-    if (steady > 1 || ++steady < 2) return;
+    if (steady++) return;
     var main = document.querySelector('main');
     if (PAGES.indexOf(path) < 0 || !main || main.querySelector('.skeleton') || main.innerText.length < 100) return;
     try {

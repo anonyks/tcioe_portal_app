@@ -43,6 +43,23 @@
       remindSwitch.innerHTML = icon('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a2 2 0 0 0 3.4 0"/>') + '<span>Reminder</span><i class="tcioe-toggle"></i>';
     }
   }
+  // New portal alerts as phone pop-ups, above the reminder's switch.
+  var alertSwitch = document.createElement('button');
+  alertSwitch.type = 'button';
+  alertSwitch.onclick = function () { PortalApp.toggleAlerts(); };
+  function placeAlertSwitch() {
+    if (!remindSwitch.parentNode) return;
+    if (alertSwitch.nextSibling !== remindSwitch) {
+      alertSwitch.className = remindSwitch.className;
+      remindSwitch.parentNode.insertBefore(alertSwitch, remindSwitch);
+    }
+    var state = String(PortalApp.alertsOn());
+    if (alertSwitch.getAttribute('aria-checked') !== state) {
+      alertSwitch.setAttribute('role', 'switch');
+      alertSwitch.setAttribute('aria-checked', state);
+      alertSwitch.innerHTML = icon('<rect x="6" y="3" width="12" height="18" rx="2.5"/><path d="M10 7h4"/>') + '<span>Alert pop-ups</span><i class="tcioe-toggle"></i>';
+    }
+  }
   var sentRoutine = '';
   function readRoutine() {
     if (location.pathname !== '/routine' || document.querySelector('.tcioe-copy')) return;

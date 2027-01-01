@@ -38,6 +38,27 @@ object Alerts {
     private const val JOB = 41
     private const val EVERY_MS = 30 * 60_000L
     private const val AT = "at"
+    private const val ON = "on"
+    private const val MISSED = "missed"
+    /** Set on the tap of a pop-up, so the app opens on the list. */
+    const val OPEN = "alerts"
+
+    fun on(context: Context) = store(context).getBoolean(ON, true)
+
+    fun set(context: Context, on: Boolean) {
+        store(context).edit().putBoolean(ON, on).apply()
+        if (on) schedule(context) else context.getSystemService(JobScheduler::class.java).cancel(JOB)
+    }
+
+    /** The portal drew its page with no alert list on it. Several times running, it has changed. */
+    fun missed(context: Context) {
+        if (store(context).getStringSet(SEEN, null) == null) return
+        val times = store(context).getInt(MISSED, 0) + 1
+        store(context).edit().putInt(MISSED, times).apply()
+        if (times == 6) {
+            show(context, listOf("Alert pop-ups stopped", "The portal may have changed. Open the app to see your alerts, and check for an update."), "missed")
+        }
+    }
 
     /** Each alert in the portal's list as its lines of text, the "7h ago" kind left out. */
     const val READ = """(function () {
@@ -52,6 +73,7 @@ object Alerts {
     private fun store(context: Context) = context.getSharedPreferences(STORE, Context.MODE_PRIVATE)
 
     fun schedule(context: Context) {
+        if (!on(context)) return
         val jobs = context.getSystemService(JobScheduler::class.java)
         // Replaced when an update changes how often it runs.
         if (jobs.getPendingJob(JOB)?.intervalMillis == EVERY_MS) return
@@ -93,11 +115,12 @@ object Alerts {
             val times = count.merge(text, 1, Int::plus)
             fingerprint("$text#$times")
         }.asReversed()
-        store(context).edit().putStringSet(SEEN, marks.toSet()).putLong(AT, System.currentTimeMillis()).apply()
+        store(context).edit().putStringSet(SEEN, marks.toSet()).putLong(AT, System.currentTimeMillis()).remove(MISSED).apply()
         // Counts only: what the alerts say is nobody else's business.
         Log.i("TCIOE", "alerts read: ${alerts.size}, new: ${if (before == null) 0 else marks.count { it !in before }}")
         // The first list seen is history, not news.
-        if (before == null) return
+        // Switched off, the list is still noted, so switching on does not bring a flood.
+        if (before == null || !on(context)) return
         alerts.indices.filter { marks[it] !in before }.take(5).forEach { show(context, alerts[it], marks[it]) }
     }
 
@@ -110,7 +133,9 @@ object Alerts {
             NotificationChannel(CHANNEL, "Portal alerts", NotificationManager.IMPORTANCE_HIGH)
         )
         val open = PendingIntent.getActivity(
-            context, 0, Intent(context, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE,
+            // Its own request code: the reminders' intent must not pick up the extra.
+            context, 1, Intent(context, MainActivity::class.java).putExtra(OPEN, true),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val body = lines.drop(1).joinToString(" ")
         manager.notify(
@@ -155,7 +180,16 @@ class AlertsJob : JobService() {
             val current = web ?: return
             // Signed out, or no connection: try again next time.
             val path = Uri.parse(current.url.orEmpty()).path.orEmpty()
-            if (++looks > 30 || path.startsWith("/login")) return end()
+            if (path.startsWith("/login")) return end()
+            if (++looks > 30) {
+                current.evaluateJavascript(
+                    "!!document.querySelector('main h1') && !document.getElementById('portal-activity-rail')"
+                ) { gone ->
+                    if (gone == "true") Alerts.missed(applicationContext)
+                    if (web != null) end()
+                }
+                return
+            }
             current.evaluateJavascript(Alerts.READ) { found ->
                 if (web == null) return@evaluateJavascript
                 if (found != null && found.length > 2) {

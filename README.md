@@ -58,6 +58,8 @@ C0:FD:91:F3:61:63:4D:EE:91:AF:8A:DE:8B:BE:10:C8:CC:34:01:48:2F:1E:0F:91:F1:C5:3A
 
 ## Known limits
 
+Everything shown comes from the college portal. When a page says a service is unreachable or a request failed, the portal itself is having trouble; the app shows your last saved copy where it has one.
+
 - Passkey sign-in will not work until the college lists this app on its website ([details](docs/passkey-request.md)). Use your password and code.
 - Campus Single Sign-On is not working on the portal at present, and the app says so.
 - The app restyles the portal's pages, so a change to the portal can break parts of the layout. Please [report it](https://github.com/anonyks/tcioe_portal_app/issues) if you see one.

@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- Android's raw error page never shows, and the app says when the portal itself is failing.
 - No more black screen while a slow portal reloads.
 - The offline screen and the app's menu have Settings: alert pop-ups, reminder, app lock, about and sign out.
 - When the portal fails to load a page, your last good copy is shown and is not overwritten.

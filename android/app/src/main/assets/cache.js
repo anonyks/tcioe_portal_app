@@ -233,6 +233,7 @@
     }, 0);
   }
 
+  var ill = false;
   function show() {
     var path = location.pathname;
     if (going) {
@@ -258,6 +259,13 @@
         say("Portal can't load this - saved copy");
         return;
       }
+    }
+    // Online, yet the page says it could not load: that is the portal, and worth saying.
+    var sick = !!main && !loading && !held && failed(main) && online();
+    if (sick !== ill) {
+      ill = sick;
+      if (sick) say("The college portal isn't loading this right now");
+      else if (note && !held && online()) note.remove();
     }
     if (shown && (path !== shownPath || (!loading && main && complete(main)))) drop();
     if (line && !shown && !loading) drop();

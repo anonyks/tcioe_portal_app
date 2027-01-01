@@ -39,6 +39,7 @@ import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
@@ -115,6 +116,7 @@ class MainActivity : Activity() {
     private var onScreen = false
     private var waits = 0
     private var failedUrl: String? = null
+    private var serverError = false
     private var failure = ""
     private var tapped = false
     // Tries even if Android reports no network, which it can do while one works.
@@ -540,6 +542,11 @@ class MainActivity : Activity() {
         choose(this, title, null, null, pages + listOf("Notices" to { showNotices() }, "Settings" to { settings() }, "Reload" to { reload() }))
     }
 
+    /** Brings a hidden view back once it holds a real page again. */
+    private fun reveal(view: WebView) {
+        view.evaluateJavascript("location.protocol") { if (it == "\"https:\"" && !serverError) view.alpha = 1f }
+    }
+
     private inner class ScrollReport {
         @JavascriptInterface
         fun touched(atTop: Boolean) {
@@ -689,6 +696,7 @@ class MainActivity : Activity() {
         }
 
         override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
+            if (view === web) serverError = false
             if (view === web && !refresh.isRefreshing) spinner.visibility = View.VISIBLE
         }
 
@@ -706,6 +714,7 @@ class MainActivity : Activity() {
             }
             // Add the app's layout with the first frame, so it does not pop in later.
             view.evaluateJavascript(pageScript, null)
+            reveal(view)
             hideSplash()
         }
 
@@ -723,7 +732,8 @@ class MainActivity : Activity() {
             refresh.isRefreshing = false
             // Only a real page clears the error screen; Android's own error page is not https.
             view.evaluateJavascript("location.protocol") {
-                if (it == "\"https:\"") {
+                if (it == "\"https:\"" && !serverError) {
+                    view.alpha = 1f
                     retried = false
                     if (errorView.visibility == View.VISIBLE) savedPages.close()
                     errorView.visibility = View.GONE
@@ -735,14 +745,34 @@ class MainActivity : Activity() {
             }
         }
 
-        override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
-            if (view !== web || !request.isForMainFrame) return
+        /** The portal's server failing sends its own bare page: ours explains it instead. */
+        override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, response: WebResourceResponse) {
+            if (view !== web || !request.isForMainFrame || response.statusCode < 500) return
+            serverError = true
+            view.alpha = 0f
             failedUrl = request.url.toString()
-            failure = error.description.toString()
+            failure = "Server error ${response.statusCode}"
             refresh.isRefreshing = false
             spinner.visibility = View.GONE
             hideSplash()
+            showError()
+        }
+
+        override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+            if (!request.isForMainFrame) return
+            // Android's own "Webpage not available" page is never shown.
+            view.alpha = 0f
+            if (view !== web) {
+                view.post { popups[view]?.dismiss() }
+                Toast.makeText(this@MainActivity, "Couldn't open that page. Check your connection.", Toast.LENGTH_LONG).show()
+                return
+            }
+            failedUrl = request.url.toString()
+            failure = error.description.toString()
+            refresh.isRefreshing = false
+            hideSplash()
             // One quiet second try first: most failures are a single dropped request.
+            spinner.visibility = if (retried) View.GONE else View.VISIBLE
             if (!retried) {
                 retried = true
                 view.postDelayed({ reload() }, 1500)

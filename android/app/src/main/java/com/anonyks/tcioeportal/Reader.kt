@@ -11,7 +11,9 @@ import android.net.Uri
 import android.view.Gravity
 import android.view.View
 import android.view.Window
+import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
+import android.widget.Toast
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
@@ -62,6 +64,13 @@ fun showReader(activity: Activity, dark: Boolean, title: String, url: String, op
                 // Nothing on the phone opens it.
             }
             return true
+        }
+
+        override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+            if (!request.isForMainFrame) return
+            view.alpha = 0f
+            busy.visibility = View.GONE
+            Toast.makeText(activity, "Couldn't open this notice. Check your connection.", Toast.LENGTH_LONG).show()
         }
 
         override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {

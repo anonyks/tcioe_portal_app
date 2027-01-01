@@ -414,7 +414,61 @@ class MainActivity : Activity() {
         Reminders.set(this, true)
         if (Reminders.count(this) > 0) say("You will be told 10 minutes before each class")
         // Nothing read yet: opening the routine reads it.
+        else if (errorView.visibility == View.VISIBLE) say("Open Routine once when online to set the reminders")
         else web.evaluateJavascript("window.next && window.next.router.push('/routine')", null)
+    }
+
+    private fun mayNotify() = Build.VERSION.SDK_INT < 33 ||
+        checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+
+    private fun switchAlerts() {
+        val on = !Alerts.on(this)
+        Alerts.set(this, on)
+        if (on && !mayNotify()) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), ASK_ALERTS)
+        say(if (on) "New portal alerts will pop up" else "Alert pop-ups are off")
+    }
+
+    private fun switchReminders() {
+        if (Reminders.on(this)) {
+            Reminders.set(this, false)
+            say("Reminder is off")
+        } else if (!mayNotify()) {
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), ASK_NOTIFY)
+        } else {
+            remind()
+        }
+    }
+
+    /** The side menu's app settings, for when the portal's page is not there to hold them. */
+    private fun settings() {
+        fun state(on: Boolean) = if (on) "on" else "off"
+        val rows = mutableListOf<Pair<String, () -> Unit>>(
+            "Alert pop-ups: ${state(Alerts.on(this))}" to { switchAlerts() },
+            "Reminder: ${state(Reminders.on(this))}" to { switchReminders() },
+        )
+        if (appLock.supported) rows.add("App lock: ${state(appLock.enabled)}" to { appLock.toggle() })
+        rows.add("About this app" to { openAbout() })
+        rows.add("Sign out" to { confirmSignOut() })
+        choose(this, "Settings", null, null, rows)
+    }
+
+    /** Works with no connection: the sign-in and everything kept of it leaves this phone. */
+    private fun confirmSignOut() {
+        choose(
+            this, "Sign out?", "Removes your sign-in and saved copies from this phone.",
+            "Sign out" to {
+                Reminders.clear(this)
+                Alerts.forget(this)
+                savedPages.clear()
+                startup.forget()
+                getSharedPreferences("notices", MODE_PRIVATE).edit().remove("course").apply()
+                CookieManager.getInstance().removeAllCookies(null)
+                CookieManager.getInstance().flush()
+                failedUrl = null
+                web.loadUrl(HOME)
+            },
+            listOf("Cancel" to {}),
+        )
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
@@ -481,7 +535,7 @@ class MainActivity : Activity() {
                 }
             }
         }
-        choose(this, title, null, null, pages + listOf("Notices" to { showNotices() }, "Reload" to { reload() }))
+        choose(this, title, null, null, pages + listOf("Notices" to { showNotices() }, "Settings" to { settings() }, "Reload" to { reload() }))
     }
 
     private inner class ScrollReport {
@@ -560,33 +614,13 @@ class MainActivity : Activity() {
         fun alertsOn(): Boolean = Alerts.on(this@MainActivity)
 
         @JavascriptInterface
-        fun toggleAlerts() = runOnUiThread {
-            val on = !Alerts.on(this@MainActivity)
-            Alerts.set(this@MainActivity, on)
-            if (on && Build.VERSION.SDK_INT >= 33 &&
-                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-            ) {
-                requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), ASK_ALERTS)
-            }
-            say(if (on) "New portal alerts will pop up" else "Alert pop-ups are off")
-        }
+        fun toggleAlerts() = runOnUiThread { switchAlerts() }
 
         @JavascriptInterface
         fun reminderOn(): Boolean = Reminders.on(this@MainActivity)
 
         @JavascriptInterface
-        fun toggleReminders() = runOnUiThread {
-            if (Reminders.on(this@MainActivity)) {
-                Reminders.set(this@MainActivity, false)
-                say("Reminder is off")
-            } else if (Build.VERSION.SDK_INT >= 33 &&
-                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-            ) {
-                requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), ASK_NOTIFY)
-            } else {
-                remind()
-            }
-        }
+        fun toggleReminders() = runOnUiThread { switchReminders() }
 
         /** The weekly classes as the Routine page lists them. */
         @JavascriptInterface
@@ -793,7 +827,7 @@ class MainActivity : Activity() {
                 listOf(
                     "Saved pages" to { savedPages.choose() },
                     "Saved notices" to { showNotices() },
-                    "About this app" to { openAbout() },
+                    "Settings" to { settings() },
                 ),
             )
         )
